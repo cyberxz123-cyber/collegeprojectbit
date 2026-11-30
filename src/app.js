@@ -22,7 +22,15 @@ function createApp(store, { adminPassword = 'admin123' } = {}) {
     res.status(401).json({ error: 'Wrong admin password' });
   };
 
-  app.get('/api/health', (req, res) => res.json({ status: 'ok', storage: store.storage }));
+  // Also checks the database connection, so setup problems are easy to spot.
+  app.get('/api/health', async (req, res) => {
+    try {
+      await store.listEvents();
+      res.json({ status: 'ok', storage: store.storage });
+    } catch (err) {
+      res.status(503).json({ status: 'error', storage: store.storage, error: err.message });
+    }
+  });
 
   // ---------- Students ----------
   app.get('/api/events', route(async (req, res) => res.json(await store.listEvents({ upcomingOnly: true }))));
