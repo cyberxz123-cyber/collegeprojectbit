@@ -172,19 +172,18 @@ test('admin can remove a student from an event', async () => {
   close();
 });
 
-test('admin can reset a student password', async () => {
+test('admin can change a student password to one they choose', async () => {
   const { call, close } = await startServer();
   const event = await addEvent(call);
   await call('POST', `/api/events/${event.id}/register`, student(1));
-  const url = '/api/admin/students/reset-password';
-  assert.strictEqual((await call('POST', url, { email: 's1@college.edu' }, { 'content-type': 'application/json', 'x-admin-password': 'wrong' })).status, 401);
-  assert.strictEqual((await call('POST', url, { email: 'nobody@college.edu' }, ADMIN)).status, 404);
-  const reset = await call('POST', url, { email: 'S1@college.edu' }, ADMIN);
-  assert.strictEqual(reset.status, 200);
-  const temp = reset.body.temporaryPassword;
-  assert.match(temp, /^temp-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const url = '/api/admin/students/password';
+  const change = { email: 'S1@college.edu', password: 'brand-new-pass' };
+  assert.strictEqual((await call('POST', url, change, { 'content-type': 'application/json', 'x-admin-password': 'wrong' })).status, 401);
+  assert.strictEqual((await call('POST', url, { ...change, email: 'nobody@college.edu' }, ADMIN)).status, 404);
+  assert.strictEqual((await call('POST', url, { ...change, password: '123' }, ADMIN)).status, 400);
+  assert.strictEqual((await call('POST', url, change, ADMIN)).status, 200);
   assert.strictEqual((await call('POST', '/api/my/registrations', { email: 's1@college.edu', password: 'secret-1' })).status, 401, 'old password stops working');
-  const mine = await call('POST', '/api/my/registrations', { email: 's1@college.edu', password: temp });
+  const mine = await call('POST', '/api/my/registrations', { email: 's1@college.edu', password: 'brand-new-pass' });
   assert.strictEqual(mine.status, 200);
   assert.strictEqual(mine.body.length, 1);
   close();

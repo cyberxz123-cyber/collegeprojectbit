@@ -99,7 +99,7 @@ async function showStudents(event) {
         <table class="table">
           <thead><tr><th>Student</th><th>Email</th><th>Code</th><th></th></tr></thead>
           <tbody>${list.map((r) => `<tr><td class="name">${escapeHtml(r.name)}<span class="sub">${escapeHtml(r.rollNo)}</span></td><td>${escapeHtml(r.email)}</td><td class="mono">${r.code}</td>
-            <td class="actions"><button class="link-btn" data-reset="${r.code}">Reset password</button><button class="link-btn danger" data-remove="${r.code}">Remove</button></td></tr>`).join('')}</tbody>
+            <td class="actions"><button class="link-btn" data-reset="${r.code}">Change password</button><button class="link-btn danger" data-remove="${r.code}">Remove</button></td></tr>`).join('')}</tbody>
         </table>
       </div>
       <div><button class="btn" id="export">${ICONS.download}Download CSV</button></div>`
@@ -134,25 +134,20 @@ async function showStudents(event) {
       return;
     }
 
-    const ok = await confirmAlert({
-      title: `Reset password for ${reg.name}?`,
-      message: `Their current password for ${reg.email} will stop working. You'll get a temporary password to give them.`,
-      confirmText: 'Reset password',
+    const newPassword = await confirmAlert({
+      title: `Change password for ${reg.name}`,
+      message: `Type the new password for ${reg.email}. Their old password will stop working.`,
+      input: { label: 'New password (6+ characters)', type: 'text' },
+      confirmText: 'Change password',
     });
-    if (!ok) return;
-    let result;
+    if (newPassword === null) return;
+    if (newPassword.length < 6) return toast('Password must be at least 6 characters');
     try {
-      result = await adminApi('POST', '/api/admin/students/reset-password', { email: reg.email });
+      await adminApi('POST', '/api/admin/students/password', { email: reg.email, password: newPassword });
     } catch (err) {
       return toast(err.message);
     }
-    await confirmAlert({
-      title: 'Temporary password',
-      message: `Give this to ${reg.name}. They sign in with ${result.email} and this password.`,
-      extraHtml: `<p class="temp-pass">${escapeHtml(result.temporaryPassword)}</p>`,
-      confirmText: 'Done',
-      cancelText: null,
-    });
+    toast(`Password changed for ${reg.name}`);
   };
 }
 

@@ -54,14 +54,6 @@ function hashPassword(password) {
   return `scrypt$${salt}$${crypto.scryptSync(password, salt, 32).toString('hex')}`;
 }
 
-// Readable temporary password for admin resets, e.g. "temp-K7QM-9XDA" (no 0/O or 1/I)
-function temporaryPassword() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let s = '';
-  for (let i = 0; i < 8; i++) s += alphabet[crypto.randomInt(alphabet.length)];
-  return `temp-${s.slice(0, 4)}-${s.slice(4)}`;
-}
-
 function passwordMatches(student, password) {
   if (!student || !student.passwordHash || typeof password !== 'string' || !password) return false;
   const [, salt, hash] = student.passwordHash.split('$');
@@ -242,16 +234,18 @@ function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
       });
     },
 
-    // Admin: give a student a new temporary password. Returned once so the admin can pass it on.
-    resetPassword(email) {
+    // Admin: change a student's password to one the admin chooses.
+    setPassword(email, password) {
       email = String(email || '').trim().toLowerCase();
+      if (typeof password !== 'string' || password.length < MIN_PASSWORD) {
+        throw new HttpError(400, `Password must be at least ${MIN_PASSWORD} characters`);
+      }
       return change((state) => {
         const student = state.students.find((s) => s.email === email);
         if (!student) throw new HttpError(404, 'No student account with that email');
-        const password = temporaryPassword();
         student.passwordHash = hashPassword(password);
-        student.passwordResetAt = new Date().toISOString();
-        return { email, temporaryPassword: password };
+        student.passwordChangedAt = new Date().toISOString();
+        return { email };
       });
     },
 

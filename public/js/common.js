@@ -124,12 +124,13 @@ function closeSheet() {
   }, 150);
 }
 
-function confirmAlert({ title, message, confirmText = 'OK', destructive = false, cancelText = 'Cancel', extraHtml = '' }) {
+// With input: {label, type}, resolves with the typed value (or null if cancelled).
+function confirmAlert({ title, message, confirmText = 'OK', destructive = false, cancelText = 'Cancel', extraHtml = '', input = null }) {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'alert';
     dialog.innerHTML = `
-      <div class="alert-text"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(message)}</p>${extraHtml}</div>
+      <div class="alert-text"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(message)}</p>${extraHtml}${input ? `<label class="field alert-field">${escapeHtml(input.label)}<input type="${input.type || 'text'}" autocomplete="off"></label>` : ''}</div>
       <div class="alert-actions">
         ${cancelText ? `<button class="btn" value="cancel">${escapeHtml(cancelText)}</button>` : ''}
         <button class="btn btn-primary" value="ok"${destructive ? ' style="background:var(--danger);border-color:var(--danger);color:#fff"' : ''}>${escapeHtml(confirmText)}</button>
@@ -139,11 +140,15 @@ function confirmAlert({ title, message, confirmText = 'OK', destructive = false,
       const btn = ev.target.closest('button');
       if (btn) dialog.close(btn.value);
     });
+    const field = dialog.querySelector('input');
+    if (field) field.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') dialog.close('ok'); });
     dialog.addEventListener('close', () => {
-      resolve(dialog.returnValue === 'ok');
+      const ok = dialog.returnValue === 'ok';
+      resolve(field ? (ok ? field.value : null) : ok);
       dialog.remove();
     });
     dialog.showModal();
+    if (field) field.focus();
   });
 }
 

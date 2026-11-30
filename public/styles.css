@@ -324,7 +324,7 @@ dialog.alert { border: 0; padding: 24px; width: min(400px, calc(100vw - 32px)); 
 dialog.alert[open] { animation: rise 0.18s ease-out; }
 .alert-text h2 { margin: 0 0 6px; font-size: 19px; font-weight: 700; }
 .alert-text p { margin: 0; font-size: 15px; color: var(--muted); }
-.alert-text .temp-pass { margin: 14px 0 0; padding: 12px 14px; border-radius: var(--radius); background: var(--subtle); font-family: var(--mono); font-size: 20px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink); user-select: all; }
+.alert-field { margin-top: 16px; }
 .alert-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 
 /* Toast */

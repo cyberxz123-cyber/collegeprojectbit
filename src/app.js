@@ -61,8 +61,9 @@ function createApp(store, { adminPassword = 'admin123' } = {}) {
     await store.removeRegistration(req.params.code);
     res.status(204).end();
   }));
-  app.post('/api/admin/students/reset-password', requireAdmin, route(async (req, res) => {
-    res.json(await store.resetPassword((req.body || {}).email));
+  app.post('/api/admin/students/password', requireAdmin, route(async (req, res) => {
+    const { email, password } = req.body || {};
+    res.json(await store.setPassword(email, password));
   }));
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
