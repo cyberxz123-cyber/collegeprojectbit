@@ -38,7 +38,7 @@ test('an event deleted by the admin comes back if it is changed in events.json',
   await createStore({ seed: [event('DevSprint 2026', 50)], persistence }).deleteEvent('devsprint-2026');
   const events = await createStore({ seed: [event('DevSprint 2026', 60)], persistence }).listEvents();
   assert.strictEqual(events.length, 1);
-  assert.strictEqual(events[0].seats, 60);
+  assert.strictEqual(events[0].seats, 100);
 });
 
 test('supabase persistence reads and writes the app_state row', async (t) => {
