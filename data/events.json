@@ -7,41 +7,5 @@
     "time": "09:00",
     "venue": "Main Auditorium",
     "seats": 120
-  },
-  {
-    "title": "Intro to Docker Workshop",
-    "category": "Workshop",
-    "description": "Hands-on session: containers, images, Dockerfiles and running your first app in Docker. Bring your laptop.",
-    "date": "2027-01-22",
-    "time": "14:00",
-    "venue": "CS Lab 2",
-    "seats": 40
-  },
-  {
-    "title": "TechVista Symposium",
-    "category": "Symposium",
-    "description": "Paper presentations, technical quiz and guest talks from industry speakers.",
-    "date": "2027-02-05",
-    "time": "10:00",
-    "venue": "Seminar Hall A",
-    "seats": 200
-  },
-  {
-    "title": "Rhythm Night",
-    "category": "Cultural",
-    "description": "An evening of music, dance and drama performances by college clubs. Open to all departments.",
-    "date": "2027-02-13",
-    "time": "18:00",
-    "venue": "Open Air Theatre",
-    "seats": 300
-  },
-  {
-    "title": "Web Dev Bootcamp",
-    "category": "Workshop",
-    "description": "Two-hour crash course on HTML, CSS and JavaScript. Build and publish a personal portfolio page.",
-    "date": "2027-02-20",
-    "time": "11:00",
-    "venue": "CS Lab 1",
-    "seats": 60
   }
 ]
