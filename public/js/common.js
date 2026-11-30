@@ -239,12 +239,13 @@ function addToCalendar(e) {
 }
 
 // ---------- Header ----------
+// Students only see Events and My registrations; organisers sign in from the footer link.
 function renderNav(active) {
   const tabs = [
     ['events', '/', 'Events', 'Events'],
     ['my', '/my.html', 'My registrations', 'My events'],
-    ['admin', '/admin.html', 'Admin', 'Admin'],
   ];
+  if (active === 'admin') tabs.push(['admin', '/admin.html', 'Admin', 'Admin']);
   document.getElementById('navbar').innerHTML = `
     <div class="navbar-inner">
       <a class="brand" href="/"><span class="brand-mark">${ICONS.mark}</span>EventSeeker</a>
@@ -252,6 +253,12 @@ function renderNav(active) {
         ${tabs.map(([key, href, label, short]) => `<a class="tab" href="${href}" ${key === active ? 'aria-current="page"' : ''}><span class="long">${label}</span><span class="short">${short}</span></a>`).join('')}
       </nav>
     </div>`;
+  if (!document.querySelector('.site-footer')) {
+    const footer = document.createElement('footer');
+    footer.className = 'site-footer';
+    footer.innerHTML = `<span>EventSeeker · College event registration</span>${active === 'admin' ? '' : '<a href="/admin.html">Organiser login</a>'}`;
+    document.querySelector('main').after(footer);
+  }
 }
 
 function storageGet(key) {

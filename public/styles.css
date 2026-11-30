@@ -114,7 +114,7 @@ h1, h2, h3 { color: var(--ink); font-family: var(--display); }
 .tab .short { display: none; }
 
 /* ---------- Page ---------- */
-main { max-width: 1040px; margin: 0 auto; padding: var(--s10) var(--s6) 96px; }
+main { max-width: 1040px; margin: 0 auto; padding: var(--s10) var(--s6) 64px; min-height: calc(100vh - 140px); }
 .page-head { margin-bottom: var(--s8); }
 .page-head h1 { margin: 0; font-size: 44px; line-height: 1.06; font-weight: 700; letter-spacing: -0.035em; }
 .lede { margin: var(--s3) 0 0; color: var(--muted); font-size: 18px; max-width: 560px; }
@@ -464,6 +464,12 @@ dialog.alert[open] { animation: rise 0.22s var(--ease); }
 .login-card .brand-mark svg { width: 22px; height: 22px; }
 .login-card h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
 .login-card p { margin: 6px 0 var(--s6); color: var(--muted); }
+
+/* ---------- Footer ---------- */
+.site-footer { width: calc(100% - 48px); max-width: 992px; margin: 0 auto; padding: var(--s6) 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: var(--s4); flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.site-footer a { color: var(--muted); font-weight: 600; }
+.site-footer a:hover { color: var(--ink); }
+@media (max-width: 760px) { .site-footer { width: calc(100% - 32px); padding: var(--s5) 0 var(--s8); } }
 
 /* ---------- Touch screens: every control at least 44px ---------- */
 @media (pointer: coarse) {
