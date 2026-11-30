@@ -4,7 +4,7 @@ const path = require('path');
 
 function createApp(store, { adminPassword = 'admin123' } = {}) {
   const app = express();
-  app.use(express.json({ limit: '1mb' })); // room for an uploaded cover image
+  app.use(express.json());
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
   // Wraps a route so thrown errors become JSON responses.
