@@ -44,9 +44,21 @@ test('supabase persistence reads and writes the app_state row', async (t) => {
 
   assert.strictEqual(calls[0].url, 'https://abc.supabase.co/rest/v1/app_state?id=eq.main&select=data');
   assert.strictEqual(calls[0].headers.apikey, 'secret-key');
+  assert.strictEqual(calls[0].headers.authorization, undefined);
+  assert.strictEqual(supabaseHeadersFor('eyJhbGci.legacy').authorization, 'Bearer eyJhbGci.legacy');
   assert.strictEqual(calls[1].method, 'POST');
   assert.strictEqual(row.id, 'main');
 });
+
+// Captures the headers supabasePersistence sends for a given key.
+function supabaseHeadersFor(key) {
+  let sent;
+  const original = global.fetch;
+  global.fetch = (url, options) => { sent = options.headers; return Promise.resolve(new Response('[]')); };
+  supabasePersistence('https://abc.supabase.co', key).read();
+  global.fetch = original;
+  return sent;
+}
 
 test('supabase errors are reported, not ignored', async (t) => {
   t.mock.method(global, 'fetch', async () => new Response('relation "app_state" does not exist', { status: 404 }));

@@ -29,7 +29,9 @@ function filePersistence(file) {
 // Uses Supabase's REST API directly, so no extra package is needed.
 function supabasePersistence(url, key) {
   const endpoint = `${url.replace(/\/$/, '')}/rest/v1/app_state`;
-  const headers = { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' };
+  // New-style keys (sb_secret_...) go only in the apikey header; old JWT keys (eyJ...) also go in authorization.
+  const headers = { apikey: key, 'content-type': 'application/json' };
+  if (key.startsWith('eyJ')) headers.authorization = `Bearer ${key}`;
 
   async function check(res) {
     if (!res.ok) throw new Error(`Supabase error ${res.status}: ${await res.text()}`);
