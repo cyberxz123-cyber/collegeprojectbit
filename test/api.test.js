@@ -34,7 +34,7 @@ async function addEvent(call, overrides = {}) {
   return res.body;
 }
 
-const student = (n) => ({ name: `Student ${n}`, email: `s${n}@college.edu`, rollNo: `21CS00${n}` });
+const student = (n) => ({ name: `Student ${n}`, email: `s${n}@college.edu`, rollNo: `21CS00${n}`, password: `secret-${n}` });
 
 test('lists upcoming events with seat counts', async () => {
   const { call, close } = await startServer();
@@ -82,22 +82,36 @@ test('registration needs name, valid email and roll number', async () => {
   close();
 });
 
-test('first registration returns an access key, later ones do not', async () => {
+test('first registration creates the password, later ones must use it', async () => {
   const { call, close } = await startServer();
   const a = await addEvent(call, { title: 'Event A' });
   const b = await addEvent(call, { title: 'Event B' });
+  const c = await addEvent(call, { title: 'Event C' });
   const first = await call('POST', `/api/events/${a.id}/register`, student(1));
-  assert.match(first.body.accessKey, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-  const second = await call('POST', `/api/events/${b.id}/register`, student(1));
-  assert.strictEqual(second.body.accessKey, undefined);
+  assert.strictEqual(first.body.newAccount, true);
+  assert.ok(!JSON.stringify(first.body).includes('secret-1'), 'password is never sent back');
+  // Someone else cannot register more events under this email
+  const imposter = await call('POST', `/api/events/${b.id}/register`, { ...student(1), password: 'guess123' });
+  assert.strictEqual(imposter.status, 401);
+  const second = await call('POST', `/api/events/${c.id}/register`, student(1));
+  assert.strictEqual(second.status, 201);
+  assert.strictEqual(second.body.newAccount, false);
   close();
 });
 
-test('student can view and cancel their registrations with email + access key', async () => {
+test('new passwords must be at least 6 characters', async () => {
+  const { call, close } = await startServer();
+  const event = await addEvent(call);
+  assert.strictEqual((await call('POST', `/api/events/${event.id}/register`, { ...student(1), password: '123' })).status, 400);
+  assert.strictEqual((await call('POST', `/api/events/${event.id}/register`, { ...student(1), password: '' })).status, 400);
+  close();
+});
+
+test('student can view and cancel their registrations with email + password', async () => {
   const { call, close } = await startServer();
   const event = await addEvent(call);
   const reg = await call('POST', `/api/events/${event.id}/register`, student(1));
-  const me = { email: 's1@college.edu', accessKey: reg.body.accessKey.toLowerCase().replace('-', '') }; // key format is forgiving
+  const me = { email: 'S1@college.edu', password: 'secret-1' };
   const mine = await call('POST', '/api/my/registrations', me);
   assert.strictEqual(mine.status, 200);
   assert.strictEqual(mine.body.length, 1);
@@ -107,15 +121,15 @@ test('student can view and cancel their registrations with email + access key', 
   close();
 });
 
-test('nobody can see or cancel registrations with just an email', async () => {
+test('nobody can see or cancel registrations without the password', async () => {
   const { call, close } = await startServer();
   const event = await addEvent(call);
   const reg = await call('POST', `/api/events/${event.id}/register`, student(1));
-  for (const accessKey of [undefined, '', 'AAAA-AAAA']) {
-    const view = await call('POST', '/api/my/registrations', { email: 's1@college.edu', accessKey });
+  for (const password of [undefined, '', 'wrong-pass', 'SECRET-1']) {
+    const view = await call('POST', '/api/my/registrations', { email: 's1@college.edu', password });
     assert.strictEqual(view.status, 401);
     assert.ok(!JSON.stringify(view.body).includes('Student 1'), 'no data leaks in the error');
-    const cancel = await call('POST', `/api/my/registrations/${reg.body.code}/cancel`, { email: 's1@college.edu', accessKey });
+    const cancel = await call('POST', `/api/my/registrations/${reg.body.code}/cancel`, { email: 's1@college.edu', password });
     assert.strictEqual(cancel.status, 401);
   }
   // The old open endpoint is gone
@@ -125,14 +139,26 @@ test('nobody can see or cancel registrations with just an email', async () => {
   close();
 });
 
-test('one student cannot use their key to see another student', async () => {
+test('one student cannot use their password to see another student', async () => {
   const { call, close } = await startServer();
   const event = await addEvent(call, { seats: 5 });
-  const mine = await call('POST', `/api/events/${event.id}/register`, student(1));
+  await call('POST', `/api/events/${event.id}/register`, student(1));
   await call('POST', `/api/events/${event.id}/register`, student(2));
-  const res = await call('POST', '/api/my/registrations', { email: 's2@college.edu', accessKey: mine.body.accessKey });
+  const res = await call('POST', '/api/my/registrations', { email: 's2@college.edu', password: 'secret-1' });
   assert.strictEqual(res.status, 401);
   close();
+});
+
+test('passwords are stored hashed, never in plain text', async () => {
+  const { createStore } = require('../src/store');
+  const { memoryPersistence } = require('../src/persistence');
+  const persistence = memoryPersistence();
+  const store = createStore({ persistence });
+  const event = await store.addEvent({ title: 'Hash Test', date: '2099-01-01', time: '10:00', venue: 'Hall', seats: 5 });
+  await store.register(event.id, student(1));
+  const saved = JSON.stringify(await persistence.read());
+  assert.ok(!saved.includes('secret-1'));
+  assert.ok(saved.includes("scrypt$"));
 });
 
 test('admin routes need the right password', async () => {

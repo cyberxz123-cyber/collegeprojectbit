@@ -217,17 +217,6 @@ function renderNav(active) {
     </div>`;
 }
 
-// Access keys this browser knows, by email.
-function savedKey(email) {
-  try { return JSON.parse(storageGet('accessKeys') || '{}')[String(email).toLowerCase()] || ''; } catch { return ''; }
-}
-function saveKey(email, key) {
-  let keys = {};
-  try { keys = JSON.parse(storageGet('accessKeys') || '{}'); } catch { /* start fresh */ }
-  keys[String(email).toLowerCase()] = key;
-  storageSet('accessKeys', JSON.stringify(keys));
-}
-
 function storageGet(key) {
   try { return localStorage.getItem(key); } catch { return null; }
 }

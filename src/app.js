@@ -36,14 +36,14 @@ function createApp(store, { adminPassword = 'admin123' } = {}) {
   app.get('/api/events', route(async (req, res) => res.json(await store.listEvents({ upcomingOnly: true }))));
   app.get('/api/events/:id', route(async (req, res) => res.json(await store.getEvent(req.params.id))));
   app.post('/api/events/:id/register', route(async (req, res) => res.status(201).json(await store.register(req.params.id, req.body || {}))));
-  // Email + access key go in the request body (POST) so they never appear in URLs or logs.
+  // Email + password go in the request body (POST) so they never appear in URLs or logs.
   app.post('/api/my/registrations', route(async (req, res) => {
-    const { email, accessKey } = req.body || {};
-    res.json(await store.registrationsForStudent(email, accessKey));
+    const { email, password } = req.body || {};
+    res.json(await store.registrationsForStudent(email, password));
   }));
   app.post('/api/my/registrations/:code/cancel', route(async (req, res) => {
-    const { email, accessKey } = req.body || {};
-    await store.cancelRegistration(req.params.code, email, accessKey);
+    const { email, password } = req.body || {};
+    await store.cancelRegistration(req.params.code, email, password);
     res.status(204).end();
   }));
 

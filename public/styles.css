@@ -351,10 +351,6 @@ dialog.alert[open] { animation: rise 0.18s ease-out; }
 .tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 24px; margin-top: 32px; }
 .ticket-item { display: grid; gap: 12px; }
 
-.key-box { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 16px; padding: 16px 18px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); }
-.key-box small { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.key-box .key { display: block; margin-top: 2px; font-family: var(--mono); font-size: 24px; font-weight: 600; letter-spacing: 0.08em; color: var(--ink); user-select: all; }
-.key-box p { grid-column: 1 / -1; margin: 4px 0 0; font-size: 14px; color: var(--muted); }
 .key-hint { margin: 0; font-size: 14px; color: var(--muted); }
 .confirm-head { display: flex; gap: 14px; align-items: center; }
 .confirm-head .check { width: 42px; height: 42px; flex: none; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; }

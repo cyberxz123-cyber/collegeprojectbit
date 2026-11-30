@@ -8,7 +8,7 @@ const event = (title, seats = 10) => ({ title, category: 'Workshop', date: '2099
 test('a new event added to events.json shows up even when saved data already exists', async () => {
   const persistence = memoryPersistence();
   const before = createStore({ seed: [event('Old Event')], persistence });
-  await before.register('old-event', { name: 'A', email: 'a@college.edu', rollNo: '1' });
+  await before.register('old-event', { name: 'A', email: 'a@college.edu', rollNo: '1', password: 'secret' });
 
   // Simulates a redeploy after someone added DevSprint 2026 to events.json
   const after = createStore({ seed: [event('Old Event'), event('DevSprint 2026', 50)], persistence });

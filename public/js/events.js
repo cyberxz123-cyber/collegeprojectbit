@@ -131,6 +131,9 @@ function openEvent(id) {
         <label class="field">College email<input name="email" type="email" required autocomplete="email" placeholder="you@college.edu" value="${escapeHtml(saved.email)}"></label>
         <label class="field">Roll number<input name="rollNo" required placeholder="21CS042" value="${escapeHtml(saved.rollNo)}"></label>
       </div>
+      <label class="field">Password <span class="hint">First time? Create one (6+ characters). Registered before? Use the same one.</span>
+        <input name="password" type="password" required minlength="6" autocomplete="current-password">
+      </label>
       <div id="form-msg"></div>
       <button type="submit" class="btn btn-primary btn-block">Register for this event</button>
     </form>`}`);
@@ -145,24 +148,20 @@ async function submitRegistration(ev, e) {
   const msg = form.querySelector('#form-msg');
   const button = form.querySelector('button[type=submit]');
   const student = Object.fromEntries(new FormData(form));
-  if (!student.name.trim() || !student.email.trim() || !student.rollNo.trim()) {
-    msg.innerHTML = banner('Please fill in your name, email and roll number.');
+  if (!student.name.trim() || !student.email.trim() || !student.rollNo.trim() || !student.password) {
+    msg.innerHTML = banner('Please fill in your name, email, roll number and password.');
     return;
   }
   button.disabled = true;
   button.textContent = 'Registering…';
   try {
     const reg = await api('POST', `/api/events/${e.id}/register`, student);
-    storageSet('student', JSON.stringify(student));
+    const { password, ...remember } = student; // never store the password in the browser
+    storageSet('student', JSON.stringify(remember));
     storageSet('email', reg.email);
-    if (reg.accessKey) saveKey(reg.email, reg.accessKey);
-    const keyNote = reg.accessKey
-      ? `<div class="key-box">
-          <div><small>Your access key</small><span class="key" id="key-text">${escapeHtml(reg.accessKey)}</span></div>
-          <button class="btn btn-sm" id="copy-key">Copy</button>
-          <p>Keep this private. You need it with your email to view or cancel your registrations. This browser remembers it, but save it somewhere if you'll switch devices.</p>
-        </div>`
-      : `<p class="key-hint">${savedKey(reg.email) ? 'This ticket is saved under My registrations.' : 'To view it later, use the access key you got with your first registration.'}</p>`;
+    const keyNote = `<p class="key-hint">${reg.newAccount
+      ? 'Your password is set. Use your email and this password to view or cancel registrations, and for future registrations.'
+      : 'Saved to your registrations. Sign in with your email and password under My registrations.'}</p>`;
     const body = openSheet('Registration confirmed', `
       <div class="confirm-head">
         <div class="check">${ICONS.check}</div>
@@ -175,15 +174,6 @@ async function submitRegistration(ev, e) {
         <a class="btn" href="/my.html">View my registrations</a>
       </div>`);
     body.querySelector('#add-cal').addEventListener('click', () => addToCalendar(reg.event));
-    const copy = body.querySelector('#copy-key');
-    if (copy) copy.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(reg.accessKey);
-        copy.textContent = 'Copied';
-      } catch {
-        copy.textContent = 'Select and copy';
-      }
-    });
     loadEvents();
   } catch (err) {
     msg.innerHTML = banner(err.message);

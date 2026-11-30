@@ -42,29 +42,23 @@ function cleanEvent(e) {
   };
 }
 
-// ---------- Student access keys ----------
-// A student's first registration creates a random access key (e.g. K7QM-9XDA).
-// Only a hash is stored. Viewing or cancelling registrations needs email + key.
-const KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
+// ---------- Student passwords ----------
+// A student creates a password on their first registration. Later registrations,
+// viewing and cancelling all need email + that password.
+// Stored as a salted scrypt hash, never as the password itself.
+const MIN_PASSWORD = 6;
+const WRONG_LOGIN = 'Wrong email or password';
 
-function newAccessKey() {
-  let key = '';
-  for (let i = 0; i < 8; i++) key += KEY_ALPHABET[crypto.randomInt(KEY_ALPHABET.length)];
-  return `${key.slice(0, 4)}-${key.slice(4)}`;
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return `scrypt$${salt}$${crypto.scryptSync(password, salt, 32).toString('hex')}`;
 }
 
-function normalizeKey(key) {
-  return String(key || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-}
-
-function hashKey(key) {
-  return crypto.createHash('sha256').update(normalizeKey(key)).digest('hex');
-}
-
-function keyMatches(student, key) {
-  if (!student || !normalizeKey(key)) return false;
-  const a = Buffer.from(student.keyHash, 'hex');
-  const b = Buffer.from(hashKey(key), 'hex');
+function passwordMatches(student, password) {
+  if (!student || !student.passwordHash || typeof password !== 'string' || !password) return false;
+  const [, salt, hash] = student.passwordHash.split('$');
+  const a = Buffer.from(hash, 'hex');
+  const b = crypto.scryptSync(password, salt, 32);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
@@ -174,9 +168,19 @@ function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
       if (!name) throw new HttpError(400, 'Name is required');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'A valid email is required');
       if (!rollNo) throw new HttpError(400, 'Roll number is required');
+      const password = typeof student.password === 'string' ? student.password : '';
+      if (!password) throw new HttpError(400, 'Password is required');
 
       return change((state) => {
         const event = findEvent(state, eventId);
+        // Existing student: the password must match. New student: it becomes their password.
+        const existing = state.students.find((s) => s.email === email);
+        if (existing && !passwordMatches(existing, password)) {
+          throw new HttpError(401, 'This email already has a password. Enter the one you created on your first registration.');
+        }
+        if (!existing && password.length < MIN_PASSWORD) {
+          throw new HttpError(400, `Password must be at least ${MIN_PASSWORD} characters`);
+        }
         if (state.registrations.some((r) => r.eventId === eventId && r.email === email)) {
           throw new HttpError(409, 'You are already registered for this event');
         }
@@ -192,22 +196,15 @@ function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
         };
         state.registrations.push(registration);
 
-        // First registration with this email: create the student's access key (returned only this once).
-        let accessKey;
-        if (!state.students.some((s) => s.email === email)) {
-          accessKey = newAccessKey();
-          state.students.push({ email, keyHash: hashKey(accessKey), createdAt: registration.registeredAt });
-        }
-        return { ...registration, event: withSeats(state, event), ...(accessKey && { accessKey }) };
+        if (!existing) state.students.push({ email, passwordHash: hashPassword(password), createdAt: registration.registeredAt });
+        return { ...registration, event: withSeats(state, event), newAccount: !existing };
       });
     },
 
-    async registrationsForStudent(email, key) {
+    async registrationsForStudent(email, password) {
       email = String(email || '').trim().toLowerCase();
       const state = await load();
-      if (!keyMatches(state.students.find((s) => s.email === email), key)) {
-        throw new HttpError(401, 'That email and access key do not match');
-      }
+      if (!passwordMatches(state.students.find((s) => s.email === email), password)) throw new HttpError(401, WRONG_LOGIN);
       return state.registrations
         .filter((r) => r.email === email && state.events.some((e) => e.id === r.eventId))
         .map((r) => ({ ...r, event: withSeats(state, findEvent(state, r.eventId)) }));
@@ -219,12 +216,10 @@ function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
       return state.registrations.filter((r) => r.eventId === eventId);
     },
 
-    cancelRegistration(code, email, key) {
+    cancelRegistration(code, email, password) {
       email = String(email || '').trim().toLowerCase();
       return change((state) => {
-        if (!keyMatches(state.students.find((s) => s.email === email), key)) {
-          throw new HttpError(401, 'That email and access key do not match');
-        }
+        if (!passwordMatches(state.students.find((s) => s.email === email), password)) throw new HttpError(401, WRONG_LOGIN);
         const index = state.registrations.findIndex((r) => r.code === code && r.email === email);
         if (index === -1) throw new HttpError(404, 'Registration not found');
         state.registrations.splice(index, 1);
