@@ -31,26 +31,19 @@ function renderFeatured() {
   const p = dateParts(next.date);
   const days = daysUntil(next.date);
   const when = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+  const weekday = toDate(next.date).toLocaleDateString('en-IN', { weekday: 'long' });
+  // Apple-style product tile; the big Calendar icon is the "product shot"
   featured.innerHTML = `
     <article class="featured" style="${catVar(next.category)}">
-      <div class="poster">
-        <span class="label">Next up</span>
-        <div class="big"><span class="m">${p.m}</span><span class="d">${p.d}</span></div>
-        <span class="when-line">${p.w} · ${formatTime(next.time)}<br>${when}</span>
+      <p class="eyebrow-light">Next up · ${when}</p>
+      <h2>${escapeHtml(next.title)}</h2>
+      <p class="sub">${formatDate(next.date, { weekday: 'long', day: 'numeric', month: 'long' })}, ${formatTime(next.time)} · ${escapeHtml(next.venue)}</p>
+      <div class="featured-actions">
+        <button class="btn btn-light" data-id="${next.id}">Register</button>
+        <button class="more-light" data-id="${next.id}">Details${ICONS.chevron}</button>
       </div>
-      <div class="featured-body">
-        <p class="kind">${escapeHtml(next.category)}</p>
-        <h2>${escapeHtml(next.title)}</h2>
-        ${next.description ? `<p class="desc">${escapeHtml(next.description)}</p>` : ''}
-        <div class="facts">
-          <span>${ICONS.clock}${formatDate(next.date, { weekday: 'long', day: 'numeric', month: 'long' })}, ${formatTime(next.time)}</span>
-          <span>${ICONS.pin}${escapeHtml(next.venue)}</span>
-        </div>
-        <div class="foot">
-          <button class="btn btn-primary" data-id="${next.id}">Register${ICONS.arrow}</button>
-          ${seatsBlock(next)}
-        </div>
-      </div>
+      <p class="note">${seatsText(next)} · ${escapeHtml(next.category)}</p>
+      <div class="big-cal" aria-hidden="true"><span class="w">${weekday}</span><span class="d">${p.d}</span></div>
     </article>`;
 }
 
@@ -101,7 +94,7 @@ function renderEvents() {
                 <p class="meta">${formatTime(e.time)} · ${escapeHtml(e.venue)}</p>
               </div>
               ${seatsBlock(e)}
-              <span class="row-cta">${e.seatsLeft ? 'Register' : 'Details'}${ICONS.arrow}</span>
+              <span class="row-cta">${ICONS.chevron}</span>
             </button>
           </li>`).join('')}
       </ol>

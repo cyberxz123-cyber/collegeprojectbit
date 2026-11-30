@@ -44,6 +44,7 @@ const ICONS = {
   calendarAdd: svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9h16M8 3v4M16 3v4M12 12v5M9.5 14.5h5"/>'),
   download: svg('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>', 2),
+  chevron: svg('<path d="M9 5.5l6.5 6.5L9 18.5"/>', 2.4),
   clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   pin: svg('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
 };
@@ -171,19 +172,21 @@ function toast(text) {
 function ticket(reg) {
   const e = reg.event;
   const p = dateParts(e.date);
+  // Styled like an Apple Wallet event pass
   return `
-    <div class="ticket" style="${catVar(e.category)}">
-      <div class="stub"><span class="m">${p.m}</span><span class="d">${p.d}</span><span class="w">${p.w}</span></div>
-      <div class="ticket-main">
-        <div class="label">${escapeHtml(e.category)}</div>
-        <h3>${escapeHtml(e.title)}</h3>
-        <dl class="ticket-fields">
-          <dt>Time</dt><dd>${formatTime(e.time)}</dd>
-          <dt>Venue</dt><dd>${escapeHtml(e.venue)}</dd>
-          <dt>Name</dt><dd>${escapeHtml(reg.name)} · ${escapeHtml(reg.rollNo)}</dd>
-        </dl>
-        <div class="ticket-code"><small>Confirmation</small><span class="code">${escapeHtml(reg.code)}</span></div>
+    <div class="ticket pass" style="${catVar(e.category)}">
+      <div class="pass-head">
+        <span class="pass-org"><span class="brand-mark">${ICONS.mark}</span>EventSeeker</span>
+        <span class="pass-kind">${escapeHtml(e.category)}</span>
       </div>
+      <div class="pass-title"><span class="pass-label">Event</span><h3>${escapeHtml(e.title)}</h3></div>
+      <dl class="pass-fields">
+        <div><dt class="pass-label">Date</dt><dd>${p.w}, ${p.d} ${p.m}</dd></div>
+        <div><dt class="pass-label">Time</dt><dd>${formatTime(e.time)}</dd></div>
+        <div><dt class="pass-label">Venue</dt><dd>${escapeHtml(e.venue)}</dd></div>
+        <div class="wide"><dt class="pass-label">Attendee</dt><dd>${escapeHtml(reg.name)} · ${escapeHtml(reg.rollNo)}</dd></div>
+      </dl>
+      <div class="pass-code"><div class="bars" aria-hidden="true"></div><span class="code">${escapeHtml(reg.code)}</span></div>
     </div>`;
 }
 
