@@ -1,0 +1,60 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { createStore } = require('../src/store');
+const { memoryPersistence, supabasePersistence, persistenceFromEnv } = require('../src/persistence');
+
+const event = (title, seats = 10) => ({ title, category: 'Workshop', date: '2099-01-01', time: '10:00', venue: 'Hall', seats });
+
+test('a new event added to events.json shows up even when saved data already exists', async () => {
+  const persistence = memoryPersistence();
+  const before = createStore({ seed: [event('Old Event')], persistence });
+  await before.register('old-event', { name: 'A', email: 'a@college.edu', rollNo: '1' });
+
+  // Simulates a redeploy after someone added DevSprint 2026 to events.json
+  const after = createStore({ seed: [event('Old Event'), event('DevSprint 2026', 50)], persistence });
+  const events = await after.listEvents();
+  assert.deepStrictEqual(events.map((e) => e.title), ['Old Event', 'DevSprint 2026']);
+  assert.strictEqual(events[0].registered, 1, 'existing registrations are kept');
+  assert.strictEqual(events[1].seats, 50);
+});
+
+test('an event deleted by the admin stays deleted after a redeploy', async () => {
+  const persistence = memoryPersistence();
+  await createStore({ seed: [event('Gone')], persistence }).deleteEvent('gone');
+  const events = await createStore({ seed: [event('Gone')], persistence }).listEvents();
+  assert.strictEqual(events.length, 0);
+});
+
+test('supabase persistence reads and writes the app_state row', async (t) => {
+  const calls = [];
+  let row = null;
+  t.mock.method(global, 'fetch', async (url, options = {}) => {
+    calls.push({ url, method: options.method || 'GET', headers: options.headers });
+    if (options.method === 'POST') {
+      row = JSON.parse(options.body);
+      return new Response('', { status: 201 });
+    }
+    return new Response(JSON.stringify(row ? [{ data: row.data }] : []), { status: 200 });
+  });
+
+  const db = supabasePersistence('https://abc.supabase.co/', 'secret-key');
+  assert.strictEqual(await db.read(), null);
+  await db.write({ events: [], registrations: [] });
+  assert.deepStrictEqual(await db.read(), { events: [], registrations: [] });
+
+  assert.strictEqual(calls[0].url, 'https://abc.supabase.co/rest/v1/app_state?id=eq.main&select=data');
+  assert.strictEqual(calls[0].headers.apikey, 'secret-key');
+  assert.strictEqual(calls[1].method, 'POST');
+  assert.strictEqual(row.id, 'main');
+});
+
+test('supabase errors are reported, not ignored', async (t) => {
+  t.mock.method(global, 'fetch', async () => new Response('relation "app_state" does not exist', { status: 404 }));
+  await assert.rejects(supabasePersistence('https://abc.supabase.co', 'k').read(), /app_state/);
+});
+
+test('storage is chosen from environment variables', () => {
+  assert.strictEqual(persistenceFromEnv({ SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' }).name, 'supabase');
+  assert.strictEqual(persistenceFromEnv({ VERCEL: '1' }).name, 'memory');
+  assert.strictEqual(persistenceFromEnv({}).name, 'file');
+});

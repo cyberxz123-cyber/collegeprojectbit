@@ -9,7 +9,7 @@ const JSON_HEADERS = { 'content-type': 'application/json' };
 
 // Starts a fresh app (no file saving) on a random port for each test.
 async function startServer() {
-  const store = createStore({ seedFile: path.join(__dirname, '..', 'data', 'events.json') });
+  const store = createStore({ seed: require('../data/events.json') });
   const server = createApp(store, { adminPassword: 'test-pass' }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   const base = `http://localhost:${server.address().port}`;

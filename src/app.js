@@ -8,9 +8,9 @@ function createApp(store, { adminPassword = 'admin123' } = {}) {
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
   // Wraps a route so thrown errors become JSON responses.
-  const route = (fn) => (req, res) => {
+  const route = (fn) => async (req, res) => {
     try {
-      fn(req, res);
+      await fn(req, res);
     } catch (err) {
       res.status(err.status || 500).json({ error: err.status ? err.message : 'Something went wrong' });
       if (!err.status) console.error(err);
@@ -22,28 +22,28 @@ function createApp(store, { adminPassword = 'admin123' } = {}) {
     res.status(401).json({ error: 'Wrong admin password' });
   };
 
-  app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+  app.get('/api/health', (req, res) => res.json({ status: 'ok', storage: store.storage }));
 
   // ---------- Students ----------
-  app.get('/api/events', route((req, res) => res.json(store.listEvents({ upcomingOnly: true }))));
-  app.get('/api/events/:id', route((req, res) => res.json(store.getEvent(req.params.id))));
-  app.post('/api/events/:id/register', route((req, res) => res.status(201).json(store.register(req.params.id, req.body || {}))));
-  app.get('/api/registrations', route((req, res) => res.json(store.registrationsForStudent(req.query.email))));
-  app.delete('/api/registrations/:code', route((req, res) => {
-    store.cancelRegistration(req.params.code, req.query.email);
+  app.get('/api/events', route(async (req, res) => res.json(await store.listEvents({ upcomingOnly: true }))));
+  app.get('/api/events/:id', route(async (req, res) => res.json(await store.getEvent(req.params.id))));
+  app.post('/api/events/:id/register', route(async (req, res) => res.status(201).json(await store.register(req.params.id, req.body || {}))));
+  app.get('/api/registrations', route(async (req, res) => res.json(await store.registrationsForStudent(req.query.email))));
+  app.delete('/api/registrations/:code', route(async (req, res) => {
+    await store.cancelRegistration(req.params.code, req.query.email);
     res.status(204).end();
   }));
 
   // ---------- Admin ----------
   app.post('/api/admin/login', requireAdmin, (req, res) => res.json({ ok: true }));
-  app.get('/api/admin/events', requireAdmin, route((req, res) => res.json(store.listEvents())));
-  app.post('/api/admin/events', requireAdmin, route((req, res) => res.status(201).json(store.addEvent(req.body || {}))));
-  app.put('/api/admin/events/:id', requireAdmin, route((req, res) => res.json(store.updateEvent(req.params.id, req.body || {}))));
-  app.delete('/api/admin/events/:id', requireAdmin, route((req, res) => {
-    store.deleteEvent(req.params.id);
+  app.get('/api/admin/events', requireAdmin, route(async (req, res) => res.json(await store.listEvents())));
+  app.post('/api/admin/events', requireAdmin, route(async (req, res) => res.status(201).json(await store.addEvent(req.body || {}))));
+  app.put('/api/admin/events/:id', requireAdmin, route(async (req, res) => res.json(await store.updateEvent(req.params.id, req.body || {}))));
+  app.delete('/api/admin/events/:id', requireAdmin, route(async (req, res) => {
+    await store.deleteEvent(req.params.id);
     res.status(204).end();
   }));
-  app.get('/api/admin/events/:id/registrations', requireAdmin, route((req, res) => res.json(store.registrationsForEvent(req.params.id))));
+  app.get('/api/admin/events/:id/registrations', requireAdmin, route(async (req, res) => res.json(await store.registrationsForEvent(req.params.id))));
 
   return app;
 }

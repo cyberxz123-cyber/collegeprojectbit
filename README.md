@@ -2,7 +2,7 @@
 
 A web app where students browse upcoming college events, register, get a confirmation code and view their registrations. Admins add, edit and delete events, manage seats and see who registered.
 
-**Live site:** _add your Render URL here_
+**Live site:** _add your Vercel URL here_
 
 ## Features
 
@@ -29,11 +29,12 @@ A web app where students browse upcoming college events, register, get a confirm
 |---|---|
 | Backend | Node.js + Express |
 | Frontend | Plain HTML, CSS, JavaScript |
-| Data | `data/events.json` (event list) + `data/store.json` (registrations, created automatically) |
+| Database | Supabase (Postgres), table `app_state`, see `supabase/setup.sql` |
+| Event list | `data/events.json` (merged in on every load) |
 | Tests | Node's built-in test runner (`node --test`) |
 | CI | GitHub Actions: install, test, Docker build, smoke test |
 | Container | Docker |
-| Hosting | Render (deploys the Dockerfile on every push to `main`) |
+| Hosting | Vercel (deploys on every push to `main`) |
 
 ## Run it locally
 
@@ -81,14 +82,25 @@ git commit -m "Add DevSprint 2026 event"
 git push
 ```
 
-CI checks that the file is valid, runs every test, builds the Docker image, and Render redeploys the live site automatically.
+CI checks that the file is valid, runs every test and builds the Docker image, and Vercel redeploys the live site automatically.
 
 ## CI/CD pipeline
 
 ```
 git push -> GitHub Actions: npm ci -> npm test -> docker build -> run container -> health check
-         -> Render: builds Dockerfile -> deploys -> live URL updated
+         -> Vercel: deploys -> live URL updated (data stored in Supabase)
 ```
+
+## Deploy setup (one time)
+
+1. **Supabase:** create a project, open SQL Editor, run `supabase/setup.sql`.
+2. **Vercel:** import the GitHub repo, then in Settings -> Environment Variables add:
+   - `SUPABASE_URL` (Supabase -> Project Settings -> API -> Project URL)
+   - `SUPABASE_SERVICE_ROLE_KEY` (same page, the secret service_role key)
+   - `ADMIN_PASSWORD` (your admin password)
+3. Redeploy. Open `/api/health` on the live site: it should say `"storage":"supabase"`.
+
+Locally and in Docker the app saves to `data/store.json` unless the Supabase variables are set.
 
 ## API
 

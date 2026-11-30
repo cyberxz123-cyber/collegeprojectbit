@@ -1,8 +1,8 @@
-// Data layer: events + registrations kept in memory and saved to a JSON file.
-// Events listed in data/events.json are loaded (and updated) every time the app starts.
-const fs = require('fs');
-const path = require('path');
+// Data layer: events + registrations.
+// Events listed in data/events.json are merged in every time data is loaded,
+// so adding an event to that file and deploying makes it appear on the site.
 const crypto = require('crypto');
+const { memoryPersistence } = require('./persistence');
 
 const CATEGORIES = ['Hackathon', 'Workshop', 'Symposium', 'Cultural', 'Other'];
 
@@ -42,143 +42,154 @@ function cleanEvent(e) {
   };
 }
 
-function createStore({ seedFile, storeFile } = {}) {
-  let state = { events: [], registrations: [], deletedIds: [] };
-  if (storeFile && fs.existsSync(storeFile)) {
-    state = { ...state, ...JSON.parse(fs.readFileSync(storeFile, 'utf8')) };
+function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
+  for (const raw of seed) {
+    const problems = validateEvent(raw);
+    if (problems.length) throw new Error(`Invalid event "${raw.title}" in events.json: ${problems.join('; ')}`);
   }
 
-  function save() {
-    if (!storeFile) return;
-    fs.mkdirSync(path.dirname(storeFile), { recursive: true });
-    fs.writeFileSync(storeFile, JSON.stringify(state, null, 2));
-  }
-
-  function findEvent(id) {
-    const event = state.events.find((e) => e.id === id);
-    if (!event) throw new HttpError(404, 'Event not found');
-    return event;
-  }
-
-  function registeredCount(id) {
-    return state.registrations.filter((r) => r.eventId === id).length;
-  }
-
-  function withSeats(event) {
-    const registered = registeredCount(event.id);
-    return { ...event, registered, seatsLeft: Math.max(event.seats - registered, 0) };
-  }
-
-  function uniqueId(title) {
-    const base = slugify(title) || 'event';
-    let id = base;
-    for (let n = 2; state.events.some((e) => e.id === id); n++) id = `${base}-${n}`;
-    return id;
-  }
-
-  // Load seed events from data/events.json
-  if (seedFile) {
-    const seed = JSON.parse(fs.readFileSync(seedFile, 'utf8'));
+  async function load() {
+    const state = { events: [], registrations: [], deletedIds: [], ...((await persistence.read()) || {}) };
     for (const raw of seed) {
-      const problems = validateEvent(raw);
-      if (problems.length) throw new Error(`Invalid event "${raw.title}" in ${seedFile}: ${problems.join('; ')}`);
       const id = raw.id || slugify(raw.title);
       if (state.deletedIds.includes(id)) continue;
       const existing = state.events.find((e) => e.id === id);
       if (existing) Object.assign(existing, cleanEvent(raw));
       else state.events.push({ id, ...cleanEvent(raw) });
     }
-    save();
+    return state;
+  }
+
+  // Load, change, save.
+  async function change(fn) {
+    const state = await load();
+    const result = fn(state);
+    await persistence.write(state);
+    return result;
+  }
+
+  function findEvent(state, id) {
+    const event = state.events.find((e) => e.id === id);
+    if (!event) throw new HttpError(404, 'Event not found');
+    return event;
+  }
+
+  function registeredCount(state, id) {
+    return state.registrations.filter((r) => r.eventId === id).length;
+  }
+
+  function withSeats(state, event) {
+    const registered = registeredCount(state, event.id);
+    return { ...event, registered, seatsLeft: Math.max(event.seats - registered, 0) };
+  }
+
+  function uniqueId(state, title) {
+    const base = slugify(title) || 'event';
+    let id = base;
+    for (let n = 2; state.events.some((e) => e.id === id); n++) id = `${base}-${n}`;
+    return id;
   }
 
   return {
-    listEvents({ upcomingOnly = false } = {}) {
+    storage: persistence.name,
+
+    async listEvents({ upcomingOnly = false } = {}) {
+      const state = await load();
       const today = new Date().toISOString().slice(0, 10);
       return state.events
         .filter((e) => !upcomingOnly || e.date >= today)
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
-        .map(withSeats);
+        .map((e) => withSeats(state, e));
     },
 
-    getEvent(id) {
-      return withSeats(findEvent(id));
+    async getEvent(id) {
+      const state = await load();
+      return withSeats(state, findEvent(state, id));
     },
 
     addEvent(data) {
       const problems = validateEvent(data);
       if (problems.length) throw new HttpError(400, problems.join('; '));
-      const event = { id: uniqueId(data.title), ...cleanEvent(data) };
-      state.events.push(event);
-      save();
-      return withSeats(event);
+      return change((state) => {
+        const event = { id: uniqueId(state, data.title), ...cleanEvent(data) };
+        state.events.push(event);
+        return withSeats(state, event);
+      });
     },
 
     updateEvent(id, data) {
-      const event = findEvent(id);
-      const merged = { ...event, ...data };
-      const problems = validateEvent(merged);
-      if (problems.length) throw new HttpError(400, problems.join('; '));
-      const registered = registeredCount(id);
-      if (merged.seats < registered) {
-        throw new HttpError(400, `Cannot set seats to ${merged.seats}: ${registered} students are already registered`);
-      }
-      Object.assign(event, cleanEvent(merged));
-      save();
-      return withSeats(event);
+      return change((state) => {
+        const event = findEvent(state, id);
+        const merged = { ...event, ...data };
+        const problems = validateEvent(merged);
+        if (problems.length) throw new HttpError(400, problems.join('; '));
+        const registered = registeredCount(state, id);
+        if (merged.seats < registered) {
+          throw new HttpError(400, `Cannot set seats to ${merged.seats}: ${registered} students are already registered`);
+        }
+        Object.assign(event, cleanEvent(merged));
+        return withSeats(state, event);
+      });
     },
 
     deleteEvent(id) {
-      findEvent(id);
-      state.events = state.events.filter((e) => e.id !== id);
-      state.registrations = state.registrations.filter((r) => r.eventId !== id);
-      if (!state.deletedIds.includes(id)) state.deletedIds.push(id);
-      save();
+      return change((state) => {
+        findEvent(state, id);
+        state.events = state.events.filter((e) => e.id !== id);
+        state.registrations = state.registrations.filter((r) => r.eventId !== id);
+        if (!state.deletedIds.includes(id)) state.deletedIds.push(id);
+      });
     },
 
     register(eventId, student) {
-      const event = findEvent(eventId);
       const name = String(student.name || '').trim();
       const email = String(student.email || '').trim().toLowerCase();
       const rollNo = String(student.rollNo || '').trim().toUpperCase();
       if (!name) throw new HttpError(400, 'Name is required');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'A valid email is required');
       if (!rollNo) throw new HttpError(400, 'Roll number is required');
-      if (state.registrations.some((r) => r.eventId === eventId && r.email === email)) {
-        throw new HttpError(409, 'You are already registered for this event');
-      }
-      if (registeredCount(eventId) >= event.seats) throw new HttpError(409, 'Sorry, this event is full');
 
-      const registration = {
-        code: 'REG-' + crypto.randomBytes(3).toString('hex').toUpperCase(),
-        eventId,
-        name,
-        email,
-        rollNo,
-        registeredAt: new Date().toISOString(),
-      };
-      state.registrations.push(registration);
-      save();
-      return { ...registration, event: withSeats(event) };
+      return change((state) => {
+        const event = findEvent(state, eventId);
+        if (state.registrations.some((r) => r.eventId === eventId && r.email === email)) {
+          throw new HttpError(409, 'You are already registered for this event');
+        }
+        if (registeredCount(state, eventId) >= event.seats) throw new HttpError(409, 'Sorry, this event is full');
+
+        const registration = {
+          code: 'REG-' + crypto.randomBytes(3).toString('hex').toUpperCase(),
+          eventId,
+          name,
+          email,
+          rollNo,
+          registeredAt: new Date().toISOString(),
+        };
+        state.registrations.push(registration);
+        return { ...registration, event: withSeats(state, event) };
+      });
     },
 
-    registrationsForStudent(email) {
+    async registrationsForStudent(email) {
       email = String(email || '').trim().toLowerCase();
+      const state = await load();
       return state.registrations
-        .filter((r) => r.email === email)
-        .map((r) => ({ ...r, event: withSeats(findEvent(r.eventId)) }));
+        .filter((r) => r.email === email && state.events.some((e) => e.id === r.eventId))
+        .map((r) => ({ ...r, event: withSeats(state, findEvent(state, r.eventId)) }));
     },
 
-    registrationsForEvent(eventId) {
-      findEvent(eventId);
+    async registrationsForEvent(eventId) {
+      const state = await load();
+      findEvent(state, eventId);
       return state.registrations.filter((r) => r.eventId === eventId);
     },
 
     cancelRegistration(code, email) {
       email = String(email || '').trim().toLowerCase();
-      const index = state.registrations.findIndex((r) => r.code === code && r.email === email);
-      if (index === -1) throw new HttpError(404, 'Registration not found');
-      state.registrations.splice(index, 1);
-      save();
+      return change((state) => {
+        const index = state.registrations.findIndex((r) => r.code === code && r.email === email);
+        if (index === -1) throw new HttpError(404, 'Registration not found');
+        state.registrations.splice(index, 1);
+      });
     },
   };
 }
