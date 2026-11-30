@@ -35,6 +35,7 @@ function renderFeatured() {
   // Apple-style product tile; the big Calendar icon is the "product shot"
   featured.innerHTML = `
     <article class="featured" style="${catVar(next.category)}">
+      <span class="tile-icon" aria-hidden="true">${catIcon(next.category)}</span>
       <p class="eyebrow-light">Next up · ${when}</p>
       <h2>${escapeHtml(next.title)}</h2>
       <p class="sub">${formatDate(next.date, { weekday: 'long', day: 'numeric', month: 'long' })}, ${formatTime(next.time)} · ${escapeHtml(next.venue)}</p>
@@ -51,7 +52,7 @@ function renderFilters() {
   const categories = ['All', ...new Set(events.map((e) => e.category))];
   filters.innerHTML = categories.map((c) => {
     const style = c === 'All' ? '' : ` style="${catVar(c)}"`;
-    return `<button type="button" data-cat="${escapeHtml(c)}" aria-pressed="${c === filter}"${style}><span class="sw"></span>${escapeHtml(c)}</button>`;
+    return `<button type="button" data-cat="${escapeHtml(c)}" aria-pressed="${c === filter}"${style}><span class="sw">${catIcon(c === 'All' ? 'All' : c)}</span>${escapeHtml(c)}</button>`;
   }).join('');
 }
 
@@ -86,10 +87,10 @@ function renderEvents() {
       <ol class="agenda">
         ${items.map((e) => `
           <li>
-            <button class="row" data-id="${e.id}">
+            <button class="row" data-id="${e.id}" style="${catVar(e.category)}">
               ${dateBlock(e)}
               <div>
-                <p class="kind" style="${catVar(e.category)}">${escapeHtml(e.category)}</p>
+                <p class="kind-line">${kindLabel(e.category)}</p>
                 <h3>${escapeHtml(e.title)}</h3>
                 <p class="meta">${formatTime(e.time)} · ${escapeHtml(e.venue)}</p>
               </div>
@@ -108,7 +109,7 @@ function openEvent(id) {
   const body = openSheet('Event details', `
     <div class="sheet-poster" style="${catVar(e.category)}">
       <div class="pdate"><span class="m">${p.m}</span><span class="d">${p.d}</span></div>
-      <div><p class="label">${escapeHtml(e.category)} · ${p.w}, ${formatTime(e.time)}</p><h3>${escapeHtml(e.title)}</h3></div>
+      <div><p class="label"><span class="label-icon" aria-hidden="true">${catIcon(e.category)}</span>${escapeHtml(e.category)} · ${p.w}, ${formatTime(e.time)}</p><h3>${escapeHtml(e.title)}</h3></div>
     </div>
     ${e.description ? `<p class="desc" style="margin:0">${escapeHtml(e.description)}</p>` : ''}
     <dl class="details">

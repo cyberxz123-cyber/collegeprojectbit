@@ -49,9 +49,29 @@ const ICONS = {
   pin: svg('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
 };
 
-// Each category has one flat colour (defined in styles.css).
+// Each category has one flat colour (defined in styles.css) and its own icon.
 const CATEGORY_VARS = { Hackathon: '--c-hackathon', Workshop: '--c-workshop', Symposium: '--c-symposium', Cultural: '--c-cultural' };
 const catVar = (category) => `--cat: var(${CATEGORY_VARS[category] || '--c-other'})`;
+
+const CATEGORY_ICONS = {
+  Hackathon: svg('<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5.5l-3 13"/>', 2.2),
+  Workshop: svg('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>', 2),
+  Symposium: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>', 2),
+  Cultural: svg('<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>', 2),
+  Other: svg('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', 2),
+  All: svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', 2),
+};
+const catIcon = (category) => CATEGORY_ICONS[category] || CATEGORY_ICONS.Other;
+
+// Settings-app style badge: white glyph on a rounded square in the category colour
+function catBadge(category, size = '') {
+  return `<span class="cat-badge ${size}" style="${catVar(category)}" aria-hidden="true">${catIcon(category)}</span>`;
+}
+
+// Badge + coloured category name, used on rows and in tables
+function kindLabel(category) {
+  return `<span class="kind" style="${catVar(category)}">${catBadge(category)}${escapeHtml(category)}</span>`;
+}
 
 function dateParts(date) {
   const d = toDate(date);
@@ -177,7 +197,7 @@ function ticket(reg) {
     <div class="ticket pass" style="${catVar(e.category)}">
       <div class="pass-head">
         <span class="pass-org"><span class="brand-mark">${ICONS.mark}</span>EventSeeker</span>
-        <span class="pass-kind">${escapeHtml(e.category)}</span>
+        <span class="pass-kind"><span class="pass-icon" aria-hidden="true">${catIcon(e.category)}</span>${escapeHtml(e.category)}</span>
       </div>
       <div class="pass-title"><span class="pass-label">Event</span><h3>${escapeHtml(e.title)}</h3></div>
       <dl class="pass-fields">
