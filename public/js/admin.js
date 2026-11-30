@@ -1,7 +1,8 @@
 // Admin page: sign in, stats, add/edit/delete events, view registered students.
 renderNav('admin');
 
-let password = sessionStorage.getItem('adminPassword') || '';
+// Kept in memory only, so refreshing or closing the page signs the admin out.
+let password = '';
 let events = [];
 
 const $ = (id) => document.getElementById(id);
@@ -14,12 +15,11 @@ async function login(pw) {
   password = pw;
   try {
     await adminApi('POST', '/api/admin/login');
-    sessionStorage.setItem('adminPassword', pw);
     $('login-view').classList.add('hidden');
     $('admin-view').classList.remove('hidden');
     loadEvents();
   } catch (err) {
-    sessionStorage.removeItem('adminPassword');
+    password = '';
     if (pw) $('login-msg').innerHTML = banner(err.message);
   }
 }
@@ -165,7 +165,6 @@ $('login').addEventListener('submit', (ev) => {
   login(ev.target.password.value);
 });
 $('logout').addEventListener('click', () => {
-  sessionStorage.removeItem('adminPassword');
   location.reload();
 });
 $('add-btn').addEventListener('click', () => openForm(null));
@@ -190,4 +189,5 @@ $('rows').addEventListener('click', async (ev) => {
   }
 });
 
-if (password) login(password);
+// Clear any password saved by older versions of this page
+try { sessionStorage.removeItem('adminPassword'); } catch { /* storage unavailable */ }
