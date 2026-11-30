@@ -31,20 +31,17 @@ function renderFeatured() {
   const p = dateParts(next.date);
   const days = daysUntil(next.date);
   const when = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
-  const weekday = toDate(next.date).toLocaleDateString('en-IN', { weekday: 'long' });
-  // Apple-style product tile; the big Calendar icon is the "product shot"
+  // Poster-style card: the day number sits faded in the corner
   featured.innerHTML = `
     <article class="featured" style="${catVar(next.category)}">
-      <span class="tile-icon" aria-hidden="true">${catIcon(next.category)}</span>
-      <p class="eyebrow-light">Next up · ${when}</p>
+      <div class="f-date" aria-hidden="true"><span class="d">${p.d}</span></div>
+      <p class="f-top"><span class="tile-icon" aria-hidden="true">${catIcon(next.category)}</span>Next up · ${when}</p>
       <h2>${escapeHtml(next.title)}</h2>
-      <p class="sub">${formatDate(next.date, { weekday: 'long', day: 'numeric', month: 'long' })}, ${formatTime(next.time)} · ${escapeHtml(next.venue)}</p>
-      <div class="featured-actions">
-        <button class="btn btn-light" data-id="${next.id}">Register</button>
-        <button class="more-light" data-id="${next.id}">Details${ICONS.chevron}</button>
+      <p class="sub">${formatDate(next.date, { weekday: 'short', day: 'numeric', month: 'short' })}, ${formatTime(next.time)} · ${escapeHtml(next.venue)}</p>
+      <div class="f-foot">
+        <span class="note">${seatsText(next)}</span>
+        <button class="btn btn-light btn-sm" data-id="${next.id}">Register</button>
       </div>
-      <p class="note">${seatsText(next)} · ${escapeHtml(next.category)}</p>
-      <div class="big-cal" aria-hidden="true"><span class="w">${weekday}</span><span class="d">${p.d}</span></div>
     </article>`;
 }
 
@@ -95,7 +92,7 @@ function renderEvents() {
                 <p class="meta">${formatTime(e.time)} · ${escapeHtml(e.venue)}</p>
               </div>
               ${seatsBlock(e)}
-              <span class="row-cta">${ICONS.chevron}</span>
+              <span class="row-cta">${e.seatsLeft ? 'Register' : 'Details'}${ICONS.chevron}</span>
             </button>
           </li>`).join('')}
       </ol>
@@ -129,8 +126,9 @@ function openEvent(id) {
         <input name="password" type="password" required minlength="6" autocomplete="current-password">
       </label>
       <div id="form-msg"></div>
-      <button type="submit" class="btn btn-primary btn-block">Register for this event</button>
-    </form>`}`);
+    </form>`}`, {
+    foot: e.seatsLeft === 0 ? '' : '<button type="submit" form="register-form" id="register-btn" class="btn btn-primary btn-block">Register for this event</button>',
+  });
 
   const form = body.querySelector('#register-form');
   if (form) form.addEventListener('submit', (ev) => submitRegistration(ev, e));
@@ -140,7 +138,7 @@ async function submitRegistration(ev, e) {
   ev.preventDefault();
   const form = ev.target;
   const msg = form.querySelector('#form-msg');
-  const button = form.querySelector('button[type=submit]');
+  const button = document.getElementById('register-btn');
   const student = Object.fromEntries(new FormData(form));
   if (!student.name.trim() || !student.email.trim() || !student.rollNo.trim() || !student.password) {
     msg.innerHTML = banner('Please fill in your name, email, roll number and password.');

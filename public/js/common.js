@@ -112,14 +112,15 @@ function emptyState(title, text, action = '') {
 }
 
 // ---------- Dialogs ----------
-// openSheet(title, html, {wide}) shows a modal dialog and returns its body element.
-function openSheet(title, html, { wide = false } = {}) {
+// openSheet(title, html, {wide, foot}) shows a modal dialog and returns its body element.
+// foot is optional HTML pinned under the scrolling body (used for the main action).
+function openSheet(title, html, { wide = false, foot = '' } = {}) {
   let dialog = document.getElementById('sheet');
   if (!dialog) {
     dialog = document.createElement('dialog');
     dialog.id = 'sheet';
     dialog.className = 'sheet';
-    dialog.innerHTML = `<div class="sheet-head"><h2></h2><button class="sheet-close" aria-label="Close">${ICONS.close}</button></div><div class="sheet-body"></div>`;
+    dialog.innerHTML = `<div class="sheet-head"><h2></h2><button class="sheet-close" aria-label="Close">${ICONS.close}</button></div><div class="sheet-body"></div><div class="sheet-foot"></div>`;
     document.body.appendChild(dialog);
     dialog.querySelector('.sheet-close').addEventListener('click', closeSheet);
     dialog.addEventListener('click', (ev) => { if (ev.target === dialog) closeSheet(); });
@@ -131,6 +132,9 @@ function openSheet(title, html, { wide = false } = {}) {
   const body = dialog.querySelector('.sheet-body');
   body.innerHTML = html;
   body.scrollTop = 0;
+  const footer = dialog.querySelector('.sheet-foot');
+  footer.innerHTML = foot;
+  footer.classList.toggle('hidden', !foot);
   if (!dialog.open) dialog.showModal();
   return body;
 }
@@ -192,21 +196,26 @@ function toast(text) {
 function ticket(reg) {
   const e = reg.event;
   const p = dateParts(e.date);
-  // Styled like an Apple Wallet event pass
+  // Paper ticket: event details on top, tear-off stub with the confirmation code
   return `
-    <div class="ticket pass" style="${catVar(e.category)}">
-      <div class="pass-head">
-        <span class="pass-org"><span class="brand-mark">${ICONS.mark}</span>EventSeeker</span>
-        <span class="pass-kind"><span class="pass-icon" aria-hidden="true">${catIcon(e.category)}</span>${escapeHtml(e.category)}</span>
+    <div class="ticket" style="${catVar(e.category)}">
+      <div class="t-main">
+        <div class="t-top">
+          <span class="t-kind"><span class="ic" aria-hidden="true">${catIcon(e.category)}</span>${escapeHtml(e.category)}</span>
+          <span class="t-brand">EventSeeker</span>
+        </div>
+        <h3>${escapeHtml(e.title)}</h3>
+        <dl class="t-fields">
+          <div><dt>Date</dt><dd>${p.w}, ${p.d} ${p.m}</dd></div>
+          <div><dt>Time</dt><dd>${formatTime(e.time)}</dd></div>
+          <div class="venue"><dt>Venue</dt><dd>${escapeHtml(e.venue)}</dd></div>
+          <div class="wide"><dt>Attendee</dt><dd>${escapeHtml(reg.name)} · ${escapeHtml(reg.rollNo)}</dd></div>
+        </dl>
       </div>
-      <div class="pass-title"><span class="pass-label">Event</span><h3>${escapeHtml(e.title)}</h3></div>
-      <dl class="pass-fields">
-        <div><dt class="pass-label">Date</dt><dd>${p.w}, ${p.d} ${p.m}</dd></div>
-        <div><dt class="pass-label">Time</dt><dd>${formatTime(e.time)}</dd></div>
-        <div><dt class="pass-label">Venue</dt><dd>${escapeHtml(e.venue)}</dd></div>
-        <div class="wide"><dt class="pass-label">Attendee</dt><dd>${escapeHtml(reg.name)} · ${escapeHtml(reg.rollNo)}</dd></div>
-      </dl>
-      <div class="pass-code"><div class="bars" aria-hidden="true"></div><span class="code">${escapeHtml(reg.code)}</span></div>
+      <div class="t-stub">
+        <span class="t-notch l" aria-hidden="true"></span><span class="t-notch r" aria-hidden="true"></span>
+        <small>Confirmation code</small><span class="code">${escapeHtml(reg.code)}</span>
+      </div>
     </div>`;
 }
 
