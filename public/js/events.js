@@ -155,17 +155,35 @@ async function submitRegistration(ev, e) {
     const reg = await api('POST', `/api/events/${e.id}/register`, student);
     storageSet('student', JSON.stringify(student));
     storageSet('email', reg.email);
+    if (reg.accessKey) saveKey(reg.email, reg.accessKey);
+    const keyNote = reg.accessKey
+      ? `<div class="key-box">
+          <div><small>Your access key</small><span class="key" id="key-text">${escapeHtml(reg.accessKey)}</span></div>
+          <button class="btn btn-sm" id="copy-key">Copy</button>
+          <p>Keep this private. You need it with your email to view or cancel your registrations. This browser remembers it, but save it somewhere if you'll switch devices.</p>
+        </div>`
+      : `<p class="key-hint">${savedKey(reg.email) ? 'This ticket is saved under My registrations.' : 'To view it later, use the access key you got with your first registration.'}</p>`;
     const body = openSheet('Registration confirmed', `
       <div class="confirm-head">
         <div class="check">${ICONS.check}</div>
-        <div><h3>You're registered</h3><p>Show this ticket at the venue. A copy is saved under My registrations.</p></div>
+        <div><h3>You're registered</h3><p>Show this ticket at the venue.</p></div>
       </div>
       ${ticket(reg)}
+      ${keyNote}
       <div class="ticket-actions">
         <button class="btn" id="add-cal">${ICONS.calendarAdd}Add to calendar</button>
         <a class="btn" href="/my.html">View my registrations</a>
       </div>`);
     body.querySelector('#add-cal').addEventListener('click', () => addToCalendar(reg.event));
+    const copy = body.querySelector('#copy-key');
+    if (copy) copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(reg.accessKey);
+        copy.textContent = 'Copied';
+      } catch {
+        copy.textContent = 'Select and copy';
+      }
+    });
     loadEvents();
   } catch (err) {
     msg.innerHTML = banner(err.message);

@@ -1,30 +1,33 @@
-// My registrations page: look up by email, show tickets, add to calendar, cancel.
+// My registrations page: email + access key, show tickets, add to calendar, cancel.
 renderNav('my');
 
 const lookup = document.getElementById('lookup');
 const list = document.getElementById('list');
 const msg = document.getElementById('msg');
 let email = storageGet('email') || '';
+let accessKey = email ? savedKey(email) : '';
 let regs = [];
 
 async function load() {
-  if (!email) return;
+  if (!email || !accessKey) return;
   lookup.email.value = email;
+  lookup.accessKey.value = accessKey;
   msg.innerHTML = '';
   try {
-    regs = await api('GET', `/api/registrations?email=${encodeURIComponent(email)}`);
+    regs = await api('POST', '/api/my/registrations', { email, accessKey });
   } catch (err) {
     list.innerHTML = '';
     msg.innerHTML = banner(err.message);
     return;
   }
+  saveKey(email, accessKey); // the key worked, so remember it on this device
   regs.sort((a, b) => (a.event.date + a.event.time).localeCompare(b.event.date + b.event.time));
   if (!regs.length) {
-    list.innerHTML = `<div style="grid-column:1/-1">${emptyState('No registrations yet', `Nothing found for ${escapeHtml(email)}.`, '<a class="btn" href="/">Browse events</a>')}</div>`;
+    list.innerHTML = `<div style="grid-column:1/-1">${emptyState('No registrations yet', 'You have no upcoming registrations.', '<a class="btn" href="/">Browse events</a>')}</div>`;
     return;
   }
   list.innerHTML = regs.map((r) => `
-    <div class="ticket-item fade">
+    <div class="ticket-item">
       ${ticket(r)}
       <div class="ticket-actions">
         <button class="btn btn-sm" data-cal="${r.code}">${ICONS.calendarAdd}Add to calendar</button>
@@ -36,9 +39,19 @@ async function load() {
 lookup.addEventListener('submit', (ev) => {
   ev.preventDefault();
   email = lookup.email.value.trim().toLowerCase();
-  if (!email) return;
+  accessKey = lookup.accessKey.value.trim();
+  if (!email || !accessKey) {
+    msg.innerHTML = banner('Enter both your email and your access key.');
+    return;
+  }
   storageSet('email', email);
   load();
+});
+
+// Fill in the saved key when a known email is typed
+lookup.email.addEventListener('change', () => {
+  const key = savedKey(lookup.email.value.trim());
+  if (key && !lookup.accessKey.value) lookup.accessKey.value = key;
 });
 
 list.addEventListener('click', async (ev) => {
@@ -56,7 +69,7 @@ list.addEventListener('click', async (ev) => {
   });
   if (!ok) return;
   try {
-    await api('DELETE', `/api/registrations/${reg.code}?email=${encodeURIComponent(email)}`);
+    await api('POST', `/api/my/registrations/${reg.code}/cancel`, { email, accessKey });
     toast('Registration cancelled');
     load();
   } catch (err) {
@@ -64,4 +77,5 @@ list.addEventListener('click', async (ev) => {
   }
 });
 
+if (email) lookup.email.value = email;
 load();

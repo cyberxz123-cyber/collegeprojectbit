@@ -15,16 +15,15 @@
   <main>
     <div class="page-head">
       <h1>My registrations</h1>
-      <p class="lede">Enter the email you registered with to see your tickets.</p>
+      <p class="lede">Enter your email and the access key you got with your first registration.</p>
     </div>
 
-    <form id="lookup" class="form" style="max-width:480px">
-      <label class="field">Email
-        <div style="display:flex;gap:8px">
-          <input name="email" type="email" placeholder="you@college.edu" autocomplete="email" required>
-          <button type="submit" class="btn btn-primary">Show</button>
-        </div>
-      </label>
+    <form id="lookup" class="form" style="max-width:520px">
+      <div class="form-row">
+        <label class="field">Email<input name="email" type="email" placeholder="you@college.edu" autocomplete="email" required></label>
+        <label class="field">Access key<input name="accessKey" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required style="font-family:var(--mono);letter-spacing:0.06em"></label>
+      </div>
+      <div><button type="submit" class="btn btn-primary">Show my registrations</button></div>
     </form>
 
     <div id="msg" style="margin-top:20px"></div>

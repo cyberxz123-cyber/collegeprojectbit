@@ -13,12 +13,17 @@ A web app where students browse upcoming college events, register, get a confirm
 - See date, time, venue, description and seats left
 - Register with name, college email and roll number
 - Get a confirmation code (`REG-XXXXXX`)
-- View and cancel their registrations (My Registrations page)
+- View and cancel their registrations (My Registrations page), protected by a private access key
 
 **Admin** (`/admin.html`)
 - Add, edit and delete events
 - Change the number of seats (can't go below the number already registered)
 - View registered students per event and download them as CSV
+
+**Privacy**
+- A student's first registration gives them a random access key (e.g. `K7QM-9XDA`), shown once and remembered by their browser
+- Viewing or cancelling registrations needs email + access key, so knowing someone's email is not enough
+- Only a SHA-256 hash of each key is stored
 
 **Rules enforced by the server**
 - No registering twice for the same event
@@ -111,8 +116,8 @@ Locally and in Docker the app saves to `data/store.json` unless the Supabase var
 | GET | `/api/events` | Student: upcoming events |
 | GET | `/api/events/:id` | Student: one event |
 | POST | `/api/events/:id/register` | Student: register `{name, email, rollNo}` |
-| GET | `/api/registrations?email=` | Student: my registrations |
-| DELETE | `/api/registrations/:code?email=` | Student: cancel |
+| POST | `/api/my/registrations` | Student: my registrations `{email, accessKey}` |
+| POST | `/api/my/registrations/:code/cancel` | Student: cancel `{email, accessKey}` |
 | GET | `/api/admin/events` | Admin: all events |
 | POST | `/api/admin/events` | Admin: add event |
 | PUT | `/api/admin/events/:id` | Admin: edit event / seats |

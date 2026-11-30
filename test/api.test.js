@@ -7,10 +7,15 @@ const { createApp } = require('../src/app');
 const ADMIN = { 'x-admin-password': 'test-pass', 'content-type': 'application/json' };
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
+// Close every server at the end, even if a test fails before calling close().
+const servers = [];
+test.after(() => servers.forEach((s) => s.close()));
+
 // Starts a fresh app (no file saving) on a random port for each test.
 async function startServer() {
   const store = createStore({ seed: require('../data/events.json') });
   const server = createApp(store, { adminPassword: 'test-pass' }).listen(0);
+  servers.push(server);
   await new Promise((resolve) => server.once('listening', resolve));
   const base = `http://localhost:${server.address().port}`;
   const call = async (method, url, body, headers = JSON_HEADERS) => {
@@ -77,15 +82,56 @@ test('registration needs name, valid email and roll number', async () => {
   close();
 });
 
-test('student can view and cancel their registrations', async () => {
+test('first registration returns an access key, later ones do not', async () => {
+  const { call, close } = await startServer();
+  const a = await addEvent(call, { title: 'Event A' });
+  const b = await addEvent(call, { title: 'Event B' });
+  const first = await call('POST', `/api/events/${a.id}/register`, student(1));
+  assert.match(first.body.accessKey, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const second = await call('POST', `/api/events/${b.id}/register`, student(1));
+  assert.strictEqual(second.body.accessKey, undefined);
+  close();
+});
+
+test('student can view and cancel their registrations with email + access key', async () => {
   const { call, close } = await startServer();
   const event = await addEvent(call);
   const reg = await call('POST', `/api/events/${event.id}/register`, student(1));
-  const mine = await call('GET', '/api/registrations?email=s1@college.edu');
+  const me = { email: 's1@college.edu', accessKey: reg.body.accessKey.toLowerCase().replace('-', '') }; // key format is forgiving
+  const mine = await call('POST', '/api/my/registrations', me);
+  assert.strictEqual(mine.status, 200);
   assert.strictEqual(mine.body.length, 1);
   assert.strictEqual(mine.body[0].event.title, 'Test Event');
-  assert.strictEqual((await call('DELETE', `/api/registrations/${reg.body.code}?email=s1@college.edu`)).status, 204);
-  assert.strictEqual((await call('GET', '/api/registrations?email=s1@college.edu')).body.length, 0);
+  assert.strictEqual((await call('POST', `/api/my/registrations/${reg.body.code}/cancel`, me)).status, 204);
+  assert.strictEqual((await call('POST', '/api/my/registrations', me)).body.length, 0);
+  close();
+});
+
+test('nobody can see or cancel registrations with just an email', async () => {
+  const { call, close } = await startServer();
+  const event = await addEvent(call);
+  const reg = await call('POST', `/api/events/${event.id}/register`, student(1));
+  for (const accessKey of [undefined, '', 'AAAA-AAAA']) {
+    const view = await call('POST', '/api/my/registrations', { email: 's1@college.edu', accessKey });
+    assert.strictEqual(view.status, 401);
+    assert.ok(!JSON.stringify(view.body).includes('Student 1'), 'no data leaks in the error');
+    const cancel = await call('POST', `/api/my/registrations/${reg.body.code}/cancel`, { email: 's1@college.edu', accessKey });
+    assert.strictEqual(cancel.status, 401);
+  }
+  // The old open endpoint is gone
+  assert.notStrictEqual((await call('GET', '/api/registrations?email=s1@college.edu')).status, 200);
+  // The seat is still taken
+  assert.strictEqual((await call('GET', `/api/events/${event.id}`)).body.registered, 1);
+  close();
+});
+
+test('one student cannot use their key to see another student', async () => {
+  const { call, close } = await startServer();
+  const event = await addEvent(call, { seats: 5 });
+  const mine = await call('POST', `/api/events/${event.id}/register`, student(1));
+  await call('POST', `/api/events/${event.id}/register`, student(2));
+  const res = await call('POST', '/api/my/registrations', { email: 's2@college.edu', accessKey: mine.body.accessKey });
+  assert.strictEqual(res.status, 401);
   close();
 });
 

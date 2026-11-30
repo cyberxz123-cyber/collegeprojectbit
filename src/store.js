@@ -42,6 +42,32 @@ function cleanEvent(e) {
   };
 }
 
+// ---------- Student access keys ----------
+// A student's first registration creates a random access key (e.g. K7QM-9XDA).
+// Only a hash is stored. Viewing or cancelling registrations needs email + key.
+const KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
+
+function newAccessKey() {
+  let key = '';
+  for (let i = 0; i < 8; i++) key += KEY_ALPHABET[crypto.randomInt(KEY_ALPHABET.length)];
+  return `${key.slice(0, 4)}-${key.slice(4)}`;
+}
+
+function normalizeKey(key) {
+  return String(key || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function hashKey(key) {
+  return crypto.createHash('sha256').update(normalizeKey(key)).digest('hex');
+}
+
+function keyMatches(student, key) {
+  if (!student || !normalizeKey(key)) return false;
+  const a = Buffer.from(student.keyHash, 'hex');
+  const b = Buffer.from(hashKey(key), 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
   for (const raw of seed) {
     const problems = validateEvent(raw);
@@ -49,7 +75,7 @@ function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
   }
 
   async function load() {
-    const state = { events: [], registrations: [], deletedIds: [], ...((await persistence.read()) || {}) };
+    const state = { events: [], registrations: [], deletedIds: [], students: [], ...((await persistence.read()) || {}) };
     for (const raw of seed) {
       const id = raw.id || slugify(raw.title);
       if (state.deletedIds.includes(id)) continue;
@@ -165,13 +191,23 @@ function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
           registeredAt: new Date().toISOString(),
         };
         state.registrations.push(registration);
-        return { ...registration, event: withSeats(state, event) };
+
+        // First registration with this email: create the student's access key (returned only this once).
+        let accessKey;
+        if (!state.students.some((s) => s.email === email)) {
+          accessKey = newAccessKey();
+          state.students.push({ email, keyHash: hashKey(accessKey), createdAt: registration.registeredAt });
+        }
+        return { ...registration, event: withSeats(state, event), ...(accessKey && { accessKey }) };
       });
     },
 
-    async registrationsForStudent(email) {
+    async registrationsForStudent(email, key) {
       email = String(email || '').trim().toLowerCase();
       const state = await load();
+      if (!keyMatches(state.students.find((s) => s.email === email), key)) {
+        throw new HttpError(401, 'That email and access key do not match');
+      }
       return state.registrations
         .filter((r) => r.email === email && state.events.some((e) => e.id === r.eventId))
         .map((r) => ({ ...r, event: withSeats(state, findEvent(state, r.eventId)) }));
@@ -183,9 +219,12 @@ function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
       return state.registrations.filter((r) => r.eventId === eventId);
     },
 
-    cancelRegistration(code, email) {
+    cancelRegistration(code, email, key) {
       email = String(email || '').trim().toLowerCase();
       return change((state) => {
+        if (!keyMatches(state.students.find((s) => s.email === email), key)) {
+          throw new HttpError(401, 'That email and access key do not match');
+        }
         const index = state.registrations.findIndex((r) => r.code === code && r.email === email);
         if (index === -1) throw new HttpError(404, 'Registration not found');
         state.registrations.splice(index, 1);

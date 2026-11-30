@@ -36,9 +36,14 @@ function createApp(store, { adminPassword = 'admin123' } = {}) {
   app.get('/api/events', route(async (req, res) => res.json(await store.listEvents({ upcomingOnly: true }))));
   app.get('/api/events/:id', route(async (req, res) => res.json(await store.getEvent(req.params.id))));
   app.post('/api/events/:id/register', route(async (req, res) => res.status(201).json(await store.register(req.params.id, req.body || {}))));
-  app.get('/api/registrations', route(async (req, res) => res.json(await store.registrationsForStudent(req.query.email))));
-  app.delete('/api/registrations/:code', route(async (req, res) => {
-    await store.cancelRegistration(req.params.code, req.query.email);
+  // Email + access key go in the request body (POST) so they never appear in URLs or logs.
+  app.post('/api/my/registrations', route(async (req, res) => {
+    const { email, accessKey } = req.body || {};
+    res.json(await store.registrationsForStudent(email, accessKey));
+  }));
+  app.post('/api/my/registrations/:code/cancel', route(async (req, res) => {
+    const { email, accessKey } = req.body || {};
+    await store.cancelRegistration(req.params.code, email, accessKey);
     res.status(204).end();
   }));
 
@@ -52,6 +57,8 @@ function createApp(store, { adminPassword = 'admin123' } = {}) {
     res.status(204).end();
   }));
   app.get('/api/admin/events/:id/registrations', requireAdmin, route(async (req, res) => res.json(await store.registrationsForEvent(req.params.id))));
+
+  app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
   return app;
 }
