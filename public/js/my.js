@@ -11,16 +11,20 @@ let regs = [];
 async function load() {
   if (!email || !password) return;
   msg.innerHTML = '';
+  const button = lookup.querySelector('button[type=submit]');
+  setBusy(button, true, 'Signing in…');
   try {
     regs = await api('POST', '/api/my/registrations', { email, password });
   } catch (err) {
     list.innerHTML = '';
     msg.innerHTML = banner(err.message);
     return;
+  } finally {
+    setBusy(button, false, 'Show my registrations');
   }
   regs.sort((a, b) => (a.event.date + a.event.time).localeCompare(b.event.date + b.event.time));
   if (!regs.length) {
-    list.innerHTML = `<div style="grid-column:1/-1">${emptyState('No registrations yet', 'You have no upcoming registrations.', '<a class="btn" href="/">Browse events</a>')}</div>`;
+    list.innerHTML = `<div style="grid-column:1/-1">${emptyState('No registrations yet', 'You have no upcoming registrations.', '<a class="btn" href="/">Browse events</a>', ICONS.ticketIcon)}</div>`;
     return;
   }
   list.innerHTML = regs.map((r) => `
@@ -68,4 +72,7 @@ list.addEventListener('click', async (ev) => {
   }
 });
 
-if (email) lookup.email.value = email;
+if (email) {
+  lookup.email.value = email;
+  lookup.password.focus();
+}

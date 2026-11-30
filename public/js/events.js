@@ -66,7 +66,7 @@ function renderEvents() {
     return;
   }
   if (!shown.length) {
-    list.innerHTML = emptyState('No matching events', 'Try a different search or category.');
+    list.innerHTML = emptyState('No matching events', 'Try a different search or category.', '<button class="btn" id="clear-filters">Clear search and filters</button>', ICONS.search);
     return;
   }
 
@@ -89,7 +89,7 @@ function renderEvents() {
               <div>
                 <p class="kind-line">${kindLabel(e.category)}</p>
                 <h3>${escapeHtml(e.title)}</h3>
-                <p class="meta">${formatTime(e.time)} · ${escapeHtml(e.venue)}</p>
+                <p class="meta">${soonLabel(e.date) ? `<span class="soon">${soonLabel(e.date)}</span>` : ''}${formatTime(e.time)} · ${escapeHtml(e.venue)}</p>
               </div>
               ${seatsBlock(e)}
               <span class="row-cta">${e.seatsLeft ? 'Register' : 'Details'}${ICONS.chevron}</span>
@@ -115,6 +115,7 @@ function openEvent(id) {
       <dt>Venue</dt><dd>${escapeHtml(e.venue)}</dd>
       <dt>Seats</dt><dd>${seatsBlock(e)}</dd>
     </dl>
+    <div class="sheet-tools"><button type="button" class="btn btn-sm" id="share">${ICONS.share}Share event</button></div>
     ${e.seatsLeft === 0 ? banner('This event is full. Check back later in case someone cancels.') : `
     <form id="register-form" class="form" novalidate>
       <label class="field">Full name<input name="name" required autocomplete="name" value="${escapeHtml(saved.name)}"></label>
@@ -132,6 +133,7 @@ function openEvent(id) {
 
   const form = body.querySelector('#register-form');
   if (form) form.addEventListener('submit', (ev) => submitRegistration(ev, e));
+  body.querySelector('#share').addEventListener('click', () => shareEvent(e));
 }
 
 async function submitRegistration(ev, e) {
@@ -144,8 +146,7 @@ async function submitRegistration(ev, e) {
     msg.innerHTML = banner('Please fill in your name, email, roll number and password.');
     return;
   }
-  button.disabled = true;
-  button.textContent = 'Registering…';
+  setBusy(button, true, 'Registering…');
   try {
     const reg = await api('POST', `/api/events/${e.id}/register`, student);
     const { password, ...remember } = student; // never store the password in the browser
@@ -166,13 +167,36 @@ async function submitRegistration(ev, e) {
         <a class="btn" href="/my.html">View my registrations</a>
       </div>`);
     body.querySelector('#add-cal').addEventListener('click', () => addToCalendar(reg.event));
-    loadEvents();
+    // Shared links like /?event=codestorm-hackathon open that event straight away
+loadEvents().then(() => {
+  const id = new URLSearchParams(location.search).get('event');
+  if (!id) return;
+  history.replaceState(null, '', '/');
+  if (events.some((e) => e.id === id)) openEvent(id);
+  else toast('That event is no longer open for registration');
+});
   } catch (err) {
     msg.innerHTML = banner(err.message);
-    button.disabled = false;
-    button.textContent = 'Register for this event';
+    setBusy(button, false, 'Register for this event');
   }
 }
+
+// Clear search + category from the "no matching events" message
+list.addEventListener('click', (ev) => {
+  if (!ev.target.closest('#clear-filters')) return;
+  filter = 'All';
+  query = '';
+  document.getElementById('search').value = '';
+  renderFilters();
+  renderEvents();
+});
+
+// Press "/" anywhere to jump to search
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== '/' || ev.target.closest('input, textarea, select, dialog')) return;
+  ev.preventDefault();
+  document.getElementById('search').focus();
+});
 
 filters.addEventListener('click', (ev) => {
   const btn = ev.target.closest('[data-cat]');
@@ -190,4 +214,11 @@ document.querySelector('main').addEventListener('click', (ev) => {
   if (btn) openEvent(btn.dataset.id);
 });
 
-loadEvents();
+// Shared links like /?event=codestorm-hackathon open that event straight away
+loadEvents().then(() => {
+  const id = new URLSearchParams(location.search).get('event');
+  if (!id) return;
+  history.replaceState(null, '', '/');
+  if (events.some((e) => e.id === id)) openEvent(id);
+  else toast('That event is no longer open for registration');
+});

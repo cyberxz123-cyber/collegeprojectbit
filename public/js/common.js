@@ -37,6 +37,9 @@ const svg = (body, sw = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="cu
 const ICONS = {
   mark: svg('<path d="M4 9h16M8 3v4M16 3v4"/><rect x="4" y="5" width="16" height="15" rx="2"/>', 2.4),
   search: svg('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>', 2),
+  share: svg('<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>', 2),
+  ticketIcon: svg('<path d="M4 8a2 2 0 0 0 2-2h12a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H6a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M10 6v12" stroke-dasharray="2 2"/>', 1.8),
+  calendarEmpty: svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9h16M8 3v4M16 3v4M10 14h4"/>', 1.8),
   arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 2),
   close: svg('<path d="M6 6l12 12M18 6 6 18"/>', 2.2),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.4),
@@ -107,8 +110,36 @@ function banner(text) {
   return `<div class="banner" role="alert">${ICONS.warning}<span>${escapeHtml(text)}</span></div>`;
 }
 
-function emptyState(title, text, action = '') {
-  return `<div class="empty fade"><h3>${title}</h3><p>${text}</p>${action}</div>`;
+function emptyState(title, text, action = '', icon = ICONS.calendarEmpty) {
+  return `<div class="empty fade"><span class="empty-icon">${icon}</span><h3>${title}</h3><p>${text}</p>${action}</div>`;
+}
+
+// "Today", "Tomorrow", "In 3 days" for events in the coming week, otherwise nothing
+function soonLabel(date) {
+  const days = daysUntil(date);
+  if (days < 0 || days > 7) return '';
+  return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+}
+
+// Share an event link: phone share sheet if available, otherwise copy to clipboard
+async function shareEvent(e) {
+  const url = `${location.origin}/?event=${encodeURIComponent(e.id)}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: e.title, text: `${e.title}: register on EventSeeker`, url }); } catch { /* closed */ }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('Link copied');
+  } catch {
+    prompt('Copy this link', url);
+  }
+}
+
+// Shows a spinner in a button while work is happening
+function setBusy(button, busy, text) {
+  button.disabled = busy;
+  button.innerHTML = busy ? `<span class="spinner" aria-hidden="true"></span>${text}` : text;
 }
 
 // ---------- Dialogs ----------
@@ -136,6 +167,9 @@ function openSheet(title, html, { wide = false, foot = '' } = {}) {
   footer.innerHTML = foot;
   footer.classList.toggle('hidden', !foot);
   if (!dialog.open) dialog.showModal();
+  // Focus the content, not the close button, so no focus ring flashes on open
+  body.tabIndex = -1;
+  body.focus({ preventScroll: true });
   return body;
 }
 

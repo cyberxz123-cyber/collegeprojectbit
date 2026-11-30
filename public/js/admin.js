@@ -35,7 +35,7 @@ async function loadEvents() {
   $('count').textContent = `${events.length} total`;
 
   $('rows').innerHTML = events.map((e) => `
-    <tr>
+    <tr class="${daysUntil(e.date) < 0 ? 'ended' : ''}">
       <td><span class="mini-date" style="${catVar(e.category)}"><span class="m">${dateParts(e.date).m}</span><span class="d">${dateParts(e.date).d}</span></span></td>
       <td class="name">${escapeHtml(e.title)}<span class="sub">${formatDate(e.date, { weekday: 'short' })}, ${formatTime(e.time)}${daysUntil(e.date) < 0 ? ' · Ended' : ''}</span><span class="chip" style="${catVar(e.category)}"><span class="chip-icon" aria-hidden="true">${catIcon(e.category)}</span>${escapeHtml(e.category)}</span></td>
       <td>${escapeHtml(e.venue)}</td>
