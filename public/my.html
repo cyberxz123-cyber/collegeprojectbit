@@ -2,32 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Registrations</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <title>My Registrations · CampusEvents</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header>
-    <nav class="nav">
-      <a class="logo" href="/">Campus<span>Events</span></a>
-      <a class="link" href="/">Events</a>
-      <a class="link active" href="/my.html">My Registrations</a>
-      <a class="link" href="/admin.html">Admin</a>
-    </nav>
-  </header>
+  <header class="navbar" id="navbar"></header>
 
   <main>
-    <h1>My Registrations</h1>
-    <p class="sub">Enter the email you registered with to see your events.</p>
-
-    <div class="panel">
-      <form id="lookup" class="inline">
-        <input name="email" type="email" placeholder="you@college.edu" required>
-        <button type="submit">Show my events</button>
-      </form>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Your tickets</p>
+        <h1 class="large-title">My Registrations</h1>
+      </div>
     </div>
 
-    <div id="msg" class="hidden"></div>
+    <form id="lookup" style="max-width:560px">
+      <p class="group-label">Look up</p>
+      <div class="group">
+        <label class="field"><span>Email</span><input name="email" type="email" placeholder="you@college.edu" autocomplete="email" required></label>
+      </div>
+      <p class="footnote">Enter the email you used to register.</p>
+      <button type="submit" class="btn btn-primary btn-pill" style="margin-top:14px">Show My Registrations</button>
+    </form>
+
+    <div id="msg" style="margin-top:20px"></div>
+    <h2 class="section-title hidden" id="list-title">Tickets <small id="count"></small></h2>
     <div class="grid" id="list"></div>
   </main>
 

@@ -2,93 +2,50 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin Panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <title>Admin · CampusEvents</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header>
-    <nav class="nav">
-      <a class="logo" href="/">Campus<span>Events</span></a>
-      <a class="link" href="/">Events</a>
-      <a class="link" href="/my.html">My Registrations</a>
-      <a class="link active" href="/admin.html">Admin</a>
-    </nav>
-  </header>
+  <header class="navbar" id="navbar"></header>
 
   <main>
-    <section id="login-view">
-      <h1>Admin Login</h1>
-      <p class="sub">Manage events, seats and registrations.</p>
-      <div class="panel">
-        <form id="login" class="inline">
-          <input name="password" type="password" placeholder="Admin password" required>
-          <button type="submit">Log in</button>
-        </form>
-        <div id="login-msg" class="hidden" style="margin-top:12px"></div>
-      </div>
+    <section id="login-view" class="login-card">
+      <div class="lock" id="lock-icon"></div>
+      <h1 class="large-title" style="font-size:32px">Admin</h1>
+      <p class="lede" style="margin-inline:auto">Sign in to manage events, seats and registrations.</p>
+      <form id="login">
+        <div class="group">
+          <label class="field"><span class="sr-only">Password</span><input name="password" type="password" placeholder="Admin password" autocomplete="current-password" required style="text-align:center"></label>
+        </div>
+        <div id="login-msg"></div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
     </section>
 
     <section id="admin-view" class="hidden">
-      <div class="panel-head">
-        <div><h1>Admin Panel</h1><p class="sub" style="margin:0">All events, including past ones.</p></div>
-        <div class="inline">
-          <button id="add-btn">Add event</button>
-          <button id="logout" class="secondary">Log out</button>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Admin</p>
+          <h1 class="large-title">Dashboard</h1>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-gray btn-pill btn-sm" id="logout"></button>
+          <button class="btn btn-primary btn-pill btn-sm" id="add-btn"></button>
         </div>
       </div>
 
-      <div class="panel">
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Seats</th><th></th></tr></thead>
-            <tbody id="rows"></tbody>
-          </table>
-        </div>
-      </div>
+      <div class="stats" id="stats"></div>
 
-      <div class="panel hidden" id="students-panel">
-        <div class="panel-head">
-          <h2 id="students-title"></h2>
-          <button class="secondary small" id="export">Download CSV</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Name</th><th>Roll No</th><th>Email</th><th>Code</th><th>Registered</th></tr></thead>
-            <tbody id="students"></tbody>
-          </table>
-        </div>
-      </div>
+      <h2 class="section-title">All Events <small id="count"></small></h2>
+      <div class="group" id="rows"></div>
     </section>
   </main>
-
-  <dialog id="dialog">
-    <div class="dialog-body">
-      <div class="dialog-head">
-        <h2 id="form-title">Add event</h2>
-        <button class="close" aria-label="Close" data-close>&times;</button>
-      </div>
-      <form id="event-form">
-        <label>Title <input name="title" required></label>
-        <div class="row">
-          <label>Category
-            <select name="category">
-              <option>Hackathon</option><option>Workshop</option><option>Symposium</option><option>Cultural</option><option>Other</option>
-            </select>
-          </label>
-          <label>Total seats <input name="seats" type="number" min="1" required></label>
-        </div>
-        <div class="row">
-          <label>Date <input name="date" type="date" required></label>
-          <label>Time <input name="time" type="time" required></label>
-        </div>
-        <label>Venue <input name="venue" required></label>
-        <label>Description <textarea name="description" rows="3"></textarea></label>
-        <div id="form-msg" class="hidden"></div>
-        <button type="submit">Save event</button>
-      </form>
-    </div>
-  </dialog>
 
   <script src="/js/common.js"></script>
   <script src="/js/admin.js"></script>

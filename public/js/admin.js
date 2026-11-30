@@ -1,13 +1,15 @@
-// Admin page: login, add/edit/delete events, view registered students.
+// Admin page: sign in, stats, add/edit/delete events, view registered students.
+renderNav('admin');
+
 let password = sessionStorage.getItem('adminPassword') || '';
 let events = [];
-let editingId = null;
-let currentStudents = { event: null, list: [] };
 
 const $ = (id) => document.getElementById(id);
-const dialog = $('dialog');
-const form = $('event-form');
 const adminApi = (method, url, body) => api(method, url, body, { 'x-admin-password': password });
+
+$('lock-icon').innerHTML = ICONS.lock;
+$('add-btn').innerHTML = `${ICONS.plus}New Event`;
+$('logout').innerHTML = `${ICONS.logout}Sign Out`;
 
 async function login(pw) {
   password = pw;
@@ -19,51 +21,109 @@ async function login(pw) {
     loadEvents();
   } catch (err) {
     sessionStorage.removeItem('adminPassword');
-    if (pw) showMessage($('login-msg'), err.message);
+    if (pw) $('login-msg').innerHTML = banner(err.message);
   }
 }
 
 async function loadEvents() {
   events = await adminApi('GET', '/api/admin/events');
+  const registered = events.reduce((sum, e) => sum + e.registered, 0);
+  const seats = events.reduce((sum, e) => sum + e.seats, 0);
+  $('stats').innerHTML = `
+    <div class="stat"><small>Events</small><strong>${events.length}</strong></div>
+    <div class="stat"><small>Registrations</small><strong>${registered}</strong></div>
+    <div class="stat"><small>Seats Filled</small><strong>${seats ? Math.round((registered / seats) * 100) : 0}%</strong></div>`;
+  $('count').textContent = `${events.length} total`;
+
   $('rows').innerHTML = events.map((e) => `
-    <tr>
-      <td><strong>${escapeHtml(e.title)}</strong><br><span class="tag">${escapeHtml(e.category)}</span></td>
-      <td>${formatDate(e.date)}<br>${formatTime(e.time)}</td>
-      <td>${escapeHtml(e.venue)}</td>
-      <td>${e.registered} / ${e.seats}<br><small>${e.seatsLeft} left</small></td>
-      <td class="actions">
-        <button class="secondary small" data-action="students" data-id="${e.id}">Students</button>
-        <button class="secondary small" data-action="edit" data-id="${e.id}">Edit</button>
-        <button class="danger small" data-action="delete" data-id="${e.id}">Delete</button>
-      </td>
-    </tr>`).join('') || '<tr><td colspan="5" class="empty">No events yet.</td></tr>';
+    <div class="list-row">
+      ${dateTile(e.date)}
+      <div class="grow">
+        <div class="title">${escapeHtml(e.title)}</div>
+        <div class="sub">${escapeHtml(e.category)} · ${formatTime(e.time)} · ${escapeHtml(e.venue)}${daysUntil(e.date) < 0 ? ' · Ended' : ''}</div>
+      </div>
+      <div class="seat-cell">${e.registered} / ${e.seats}${seatsMeter(e)}</div>
+      <div class="row-actions">
+        <button class="icon-btn" data-action="students" data-id="${e.id}" title="Registered students" aria-label="Registered students for ${escapeHtml(e.title)}">${ICONS.people}</button>
+        <button class="icon-btn" data-action="edit" data-id="${e.id}" title="Edit" aria-label="Edit ${escapeHtml(e.title)}">${ICONS.pencil}</button>
+        <button class="icon-btn danger" data-action="delete" data-id="${e.id}" title="Delete" aria-label="Delete ${escapeHtml(e.title)}">${ICONS.trash}</button>
+      </div>
+    </div>`).join('') || emptyState('calendar', 'No events yet', 'Create your first event to get started.');
 }
 
 function openForm(event) {
-  editingId = event ? event.id : null;
-  $('form-title').textContent = event ? 'Edit event' : 'Add event';
-  form.reset();
-  $('form-msg').className = 'hidden';
-  if (event) for (const key of ['title', 'category', 'seats', 'date', 'time', 'venue', 'description']) form[key].value = event[key];
-  dialog.showModal();
+  const v = (key, fallback = '') => escapeHtml(event ? event[key] : fallback);
+  const categories = ['Hackathon', 'Workshop', 'Symposium', 'Cultural', 'Other'];
+  const body = openSheet(event ? 'Edit Event' : 'New Event', `
+    <form id="event-form" novalidate>
+      <div class="group">
+        <label class="field"><span>Title</span><input name="title" required placeholder="DevSprint 2026" value="${v('title')}"></label>
+        <label class="field"><span>Category</span>
+          <select name="category">${categories.map((c) => `<option ${event && event.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
+        </label>
+      </div>
+      <p class="group-label" style="margin-top:20px">When &amp; Where</p>
+      <div class="group">
+        <label class="field"><span>Date</span><input name="date" type="date" required value="${v('date')}"></label>
+        <label class="field"><span>Time</span><input name="time" type="time" required value="${v('time', '10:00')}"></label>
+        <label class="field"><span>Venue</span><input name="venue" required placeholder="Main Auditorium" value="${v('venue')}"></label>
+      </div>
+      <p class="group-label" style="margin-top:20px">Capacity</p>
+      <div class="group">
+        <label class="field"><span>Total Seats</span><input name="seats" type="number" min="1" inputmode="numeric" required placeholder="50" value="${v('seats')}"></label>
+      </div>
+      ${event ? `<p class="footnote">${event.registered} already registered. Seats can't go below that.</p>` : ''}
+      <p class="group-label" style="margin-top:20px">Description</p>
+      <div class="group">
+        <label class="field"><span class="sr-only">Description</span><textarea name="description" rows="3" placeholder="What students should know">${v('description')}</textarea></label>
+      </div>
+      <div id="form-msg" style="margin-top:14px"></div>
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top:14px">${event ? 'Save Changes' : 'Create Event'}</button>
+    </form>`);
+
+  body.querySelector('#event-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const data = Object.fromEntries(new FormData(ev.target));
+    data.seats = Number(data.seats);
+    try {
+      if (event) await adminApi('PUT', `/api/admin/events/${event.id}`, data);
+      else await adminApi('POST', '/api/admin/events', data);
+      closeSheet();
+      toast(event ? 'Changes saved' : 'Event created');
+      loadEvents();
+    } catch (err) {
+      body.querySelector('#form-msg').innerHTML = banner(err.message);
+    }
+  });
 }
 
-async function showStudents(id) {
-  const event = events.find((e) => e.id === id);
-  const list = await adminApi('GET', `/api/admin/events/${id}/registrations`);
-  currentStudents = { event, list };
-  $('students-panel').classList.remove('hidden');
-  $('students-title').textContent = `${event.title}: ${list.length} registered`;
-  $('students').innerHTML = list.map((r, i) => `
-    <tr>
-      <td>${i + 1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.rollNo)}</td>
-      <td>${escapeHtml(r.email)}</td><td>${r.code}</td><td>${new Date(r.registeredAt).toLocaleString('en-IN')}</td>
-    </tr>`).join('') || '<tr><td colspan="6" class="empty">No students registered yet.</td></tr>';
-  $('students-panel').scrollIntoView({ behavior: 'smooth' });
+async function showStudents(event) {
+  const list = await adminApi('GET', `/api/admin/events/${event.id}/registrations`);
+  const body = openSheet('Registered Students', `
+    <div class="sheet-hero">
+      ${dateTile(event.date)}
+      <div style="flex:1;min-width:0">${catLabel(event.category)}<h3 style="font-size:22px">${escapeHtml(event.title)}</h3></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Registered</small><strong>${list.length}</strong></div>
+      <div class="stat"><small>Seats Left</small><strong>${event.seatsLeft}</strong></div>
+      <div class="stat"><small>Capacity</small><strong>${event.seats}</strong></div>
+    </div>
+    ${list.length ? `
+      <div class="group table-wrap">
+        <table class="table">
+          <thead><tr><th>#</th><th>Name</th><th>Roll No.</th><th>Email</th><th>Code</th></tr></thead>
+          <tbody>${list.map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.rollNo)}</td><td>${escapeHtml(r.email)}</td><td class="mono">${r.code}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <button class="btn btn-tinted btn-block" id="export">${ICONS.download}Download CSV</button>`
+    : emptyState('people', 'No registrations yet', 'Students who register will appear here.')}`, { wide: true });
+
+  const exportBtn = body.querySelector('#export');
+  if (exportBtn) exportBtn.addEventListener('click', () => exportCsv(event, list));
 }
 
-function exportCsv() {
-  const { event, list } = currentStudents;
+function exportCsv(event, list) {
   const rows = [['Name', 'Roll No', 'Email', 'Code', 'Registered At'], ...list.map((r) => [r.name, r.rollNo, r.email, r.code, r.registeredAt])];
   const csv = rows.map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   const link = document.createElement('a');
@@ -81,34 +141,23 @@ $('logout').addEventListener('click', () => {
   location.reload();
 });
 $('add-btn').addEventListener('click', () => openForm(null));
-$('export').addEventListener('click', exportCsv);
-dialog.addEventListener('click', (ev) => {
-  if (ev.target === dialog || ev.target.closest('[data-close]')) dialog.close();
-});
-
-form.addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  const data = Object.fromEntries(new FormData(form));
-  data.seats = Number(data.seats);
-  try {
-    if (editingId) await adminApi('PUT', `/api/admin/events/${editingId}`, data);
-    else await adminApi('POST', '/api/admin/events', data);
-    dialog.close();
-    loadEvents();
-  } catch (err) {
-    showMessage($('form-msg'), err.message);
-  }
-});
 
 $('rows').addEventListener('click', async (ev) => {
   const btn = ev.target.closest('[data-action]');
   if (!btn) return;
   const event = events.find((e) => e.id === btn.dataset.id);
   if (btn.dataset.action === 'edit') openForm(event);
-  if (btn.dataset.action === 'students') showStudents(event.id);
-  if (btn.dataset.action === 'delete' && confirm(`Delete "${event.title}" and all its registrations?`)) {
+  if (btn.dataset.action === 'students') showStudents(event);
+  if (btn.dataset.action === 'delete') {
+    const ok = await confirmAlert({
+      title: `Delete "${event.title}"?`,
+      message: `This also removes its ${event.registered} registration${event.registered === 1 ? '' : 's'}. This can't be undone.`,
+      confirmText: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
     await adminApi('DELETE', `/api/admin/events/${event.id}`);
-    $('students-panel').classList.add('hidden');
+    toast('Event deleted');
     loadEvents();
   }
 });
