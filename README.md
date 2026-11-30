@@ -2,7 +2,9 @@
 
 A web app where students browse upcoming college events, register, get a confirmation code and view their registrations. Admins add, edit and delete events, manage seats and see who registered.
 
-**Live site:** _add your Vercel URL here_
+[![CI](https://github.com/cyberxz123-cyber/collegeprojectbit/actions/workflows/ci.yml/badge.svg)](https://github.com/cyberxz123-cyber/collegeprojectbit/actions/workflows/ci.yml)
+
+**Live site:** https://collegeprojectbit.vercel.app
 
 ## Features
 
