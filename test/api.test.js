@@ -170,8 +170,8 @@ test('admin routes need the right password', async () => {
 
 test('admin can add, edit and delete an event', async () => {
   const { call, close } = await startServer();
-  const event = await addEvent(call, { title: 'DevSprint 2026', seats: 50 });
-  assert.strictEqual(event.id, 'devsprint-2026');
+  const event = await addEvent(call, { title: 'Admin Test Event', seats: 50 });
+  assert.strictEqual(event.id, 'admin-test-event');
   const edited = await call('PUT', `/api/admin/events/${event.id}`, { seats: 75, venue: 'Block C' }, ADMIN);
   assert.strictEqual(edited.body.seats, 75);
   assert.strictEqual(edited.body.venue, 'Block C');
