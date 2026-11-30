@@ -124,14 +124,14 @@ function closeSheet() {
   }, 150);
 }
 
-function confirmAlert({ title, message, confirmText = 'OK', destructive = false }) {
+function confirmAlert({ title, message, confirmText = 'OK', destructive = false, cancelText = 'Cancel', extraHtml = '' }) {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'alert';
     dialog.innerHTML = `
-      <div class="alert-text"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(message)}</p></div>
+      <div class="alert-text"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(message)}</p>${extraHtml}</div>
       <div class="alert-actions">
-        <button class="btn" value="cancel">Cancel</button>
+        ${cancelText ? `<button class="btn" value="cancel">${escapeHtml(cancelText)}</button>` : ''}
         <button class="btn btn-primary" value="ok"${destructive ? ' style="background:var(--danger);border-color:var(--danger);color:#fff"' : ''}>${escapeHtml(confirmText)}</button>
       </div>`;
     document.body.appendChild(dialog);

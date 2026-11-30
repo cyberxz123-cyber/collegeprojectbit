@@ -97,8 +97,9 @@ async function showStudents(event) {
     ${list.length ? `
       <div class="table-card">
         <table class="table">
-          <thead><tr><th>#</th><th>Name</th><th>Roll no.</th><th>Email</th><th>Code</th></tr></thead>
-          <tbody>${list.map((r, i) => `<tr><td class="num">${i + 1}</td><td class="name">${escapeHtml(r.name)}</td><td>${escapeHtml(r.rollNo)}</td><td>${escapeHtml(r.email)}</td><td class="mono">${r.code}</td></tr>`).join('')}</tbody>
+          <thead><tr><th>Student</th><th>Email</th><th>Code</th><th></th></tr></thead>
+          <tbody>${list.map((r) => `<tr><td class="name">${escapeHtml(r.name)}<span class="sub">${escapeHtml(r.rollNo)}</span></td><td>${escapeHtml(r.email)}</td><td class="mono">${r.code}</td>
+            <td class="actions"><button class="link-btn" data-reset="${r.code}">Reset password</button><button class="link-btn danger" data-remove="${r.code}">Remove</button></td></tr>`).join('')}</tbody>
         </table>
       </div>
       <div><button class="btn" id="export">${ICONS.download}Download CSV</button></div>`
@@ -106,6 +107,53 @@ async function showStudents(event) {
 
   const exportBtn = body.querySelector('#export');
   if (exportBtn) exportBtn.addEventListener('click', () => exportCsv(event, list));
+
+  // onclick (not addEventListener) because the sheet body is reused between openings
+  body.onclick = async (ev) => {
+    const reset = ev.target.closest('[data-reset]');
+    const remove = ev.target.closest('[data-remove]');
+    if (!reset && !remove) return;
+    const reg = list.find((r) => r.code === (reset ? reset.dataset.reset : remove.dataset.remove));
+
+    if (remove) {
+      const ok = await confirmAlert({
+        title: `Remove ${reg.name}?`,
+        message: `They will be taken off ${event.title} and their seat will be freed.`,
+        confirmText: 'Remove student',
+        destructive: true,
+      });
+      if (!ok) return;
+      try {
+        await adminApi('DELETE', `/api/admin/registrations/${reg.code}`);
+      } catch (err) {
+        return toast(err.message);
+      }
+      toast(`${reg.name} removed`);
+      await loadEvents();
+      showStudents(events.find((e) => e.id === event.id));
+      return;
+    }
+
+    const ok = await confirmAlert({
+      title: `Reset password for ${reg.name}?`,
+      message: `Their current password for ${reg.email} will stop working. You'll get a temporary password to give them.`,
+      confirmText: 'Reset password',
+    });
+    if (!ok) return;
+    let result;
+    try {
+      result = await adminApi('POST', '/api/admin/students/reset-password', { email: reg.email });
+    } catch (err) {
+      return toast(err.message);
+    }
+    await confirmAlert({
+      title: 'Temporary password',
+      message: `Give this to ${reg.name}. They sign in with ${result.email} and this password.`,
+      extraHtml: `<p class="temp-pass">${escapeHtml(result.temporaryPassword)}</p>`,
+      confirmText: 'Done',
+      cancelText: null,
+    });
+  };
 }
 
 function exportCsv(event, list) {

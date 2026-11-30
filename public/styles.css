@@ -324,6 +324,7 @@ dialog.alert { border: 0; padding: 24px; width: min(400px, calc(100vw - 32px)); 
 dialog.alert[open] { animation: rise 0.18s ease-out; }
 .alert-text h2 { margin: 0 0 6px; font-size: 19px; font-weight: 700; }
 .alert-text p { margin: 0; font-size: 15px; color: var(--muted); }
+.alert-text .temp-pass { margin: 14px 0 0; padding: 12px 14px; border-radius: var(--radius); background: var(--subtle); font-family: var(--mono); font-size: 20px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink); user-select: all; }
 .alert-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 
 /* Toast */
@@ -373,7 +374,7 @@ dialog.alert[open] { animation: rise 0.18s ease-out; }
 .table tr:last-child td { border-bottom: 0; }
 .table th { font-size: 13px; font-weight: 600; color: var(--muted); background: var(--surface); }
 .table td .sub { display: block; font-size: 13px; color: var(--muted); }
-.table td.name { font-weight: 600; color: var(--ink); white-space: normal; min-width: 200px; }
+.table td.name { font-weight: 600; color: var(--ink); white-space: normal; min-width: 160px; }
 .table td.name .chip { margin-top: 4px; }
 .table td.num { font-variant-numeric: tabular-nums; }
 .table td.mono { font-family: var(--mono); font-size: 14px; }

@@ -161,6 +161,35 @@ test('passwords are stored hashed, never in plain text', async () => {
   assert.ok(saved.includes("scrypt$"));
 });
 
+test('admin can remove a student from an event', async () => {
+  const { call, close } = await startServer();
+  const event = await addEvent(call, { seats: 5 });
+  const reg = await call('POST', `/api/events/${event.id}/register`, student(1));
+  assert.strictEqual((await call('DELETE', `/api/admin/registrations/${reg.body.code}`, null, { 'x-admin-password': 'wrong' })).status, 401);
+  assert.strictEqual((await call('DELETE', `/api/admin/registrations/${reg.body.code}`, null, ADMIN)).status, 204);
+  assert.strictEqual((await call('GET', `/api/events/${event.id}`)).body.registered, 0);
+  assert.strictEqual((await call('DELETE', `/api/admin/registrations/${reg.body.code}`, null, ADMIN)).status, 404);
+  close();
+});
+
+test('admin can reset a student password', async () => {
+  const { call, close } = await startServer();
+  const event = await addEvent(call);
+  await call('POST', `/api/events/${event.id}/register`, student(1));
+  const url = '/api/admin/students/reset-password';
+  assert.strictEqual((await call('POST', url, { email: 's1@college.edu' }, { 'content-type': 'application/json', 'x-admin-password': 'wrong' })).status, 401);
+  assert.strictEqual((await call('POST', url, { email: 'nobody@college.edu' }, ADMIN)).status, 404);
+  const reset = await call('POST', url, { email: 'S1@college.edu' }, ADMIN);
+  assert.strictEqual(reset.status, 200);
+  const temp = reset.body.temporaryPassword;
+  assert.match(temp, /^temp-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.strictEqual((await call('POST', '/api/my/registrations', { email: 's1@college.edu', password: 'secret-1' })).status, 401, 'old password stops working');
+  const mine = await call('POST', '/api/my/registrations', { email: 's1@college.edu', password: temp });
+  assert.strictEqual(mine.status, 200);
+  assert.strictEqual(mine.body.length, 1);
+  close();
+});
+
 test('admin routes need the right password', async () => {
   const { call, close } = await startServer();
   const res = await call('POST', '/api/admin/events', { title: 'X' }, { ...JSON_HEADERS, 'x-admin-password': 'wrong' });

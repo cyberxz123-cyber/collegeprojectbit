@@ -54,6 +54,14 @@ function hashPassword(password) {
   return `scrypt$${salt}$${crypto.scryptSync(password, salt, 32).toString('hex')}`;
 }
 
+// Readable temporary password for admin resets, e.g. "temp-K7QM-9XDA" (no 0/O or 1/I)
+function temporaryPassword() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < 8; i++) s += alphabet[crypto.randomInt(alphabet.length)];
+  return `temp-${s.slice(0, 4)}-${s.slice(4)}`;
+}
+
 function passwordMatches(student, password) {
   if (!student || !student.passwordHash || typeof password !== 'string' || !password) return false;
   const [, salt, hash] = student.passwordHash.split('$');
@@ -223,6 +231,28 @@ function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
       return state.registrations
         .filter((r) => r.email === email && state.events.some((e) => e.id === r.eventId))
         .map((r) => ({ ...r, event: withSeats(state, findEvent(state, r.eventId)) }));
+    },
+
+    // Admin: remove one student from an event (frees the seat).
+    removeRegistration(code) {
+      return change((state) => {
+        const index = state.registrations.findIndex((r) => r.code === code);
+        if (index === -1) throw new HttpError(404, 'Registration not found');
+        state.registrations.splice(index, 1);
+      });
+    },
+
+    // Admin: give a student a new temporary password. Returned once so the admin can pass it on.
+    resetPassword(email) {
+      email = String(email || '').trim().toLowerCase();
+      return change((state) => {
+        const student = state.students.find((s) => s.email === email);
+        if (!student) throw new HttpError(404, 'No student account with that email');
+        const password = temporaryPassword();
+        student.passwordHash = hashPassword(password);
+        student.passwordResetAt = new Date().toISOString();
+        return { email, temporaryPassword: password };
+      });
     },
 
     async registrationsForEvent(eventId) {

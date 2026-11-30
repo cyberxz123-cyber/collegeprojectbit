@@ -19,6 +19,8 @@ A web app where students browse upcoming college events, register, get a confirm
 - Add, edit and delete events
 - Change the number of seats (can't go below the number already registered)
 - View registered students per event and download them as CSV
+- Remove a student from an event (frees their seat)
+- Reset a student's password (gives a temporary password to pass on)
 
 **Privacy**
 - A student creates a password on their first registration; later registrations with that email need the same password
@@ -118,6 +120,8 @@ Locally and in Docker the app saves to `data/store.json` unless the Supabase var
 | POST | `/api/events/:id/register` | Student: register `{name, email, rollNo}` |
 | POST | `/api/my/registrations` | Student: my registrations `{email, password}` |
 | POST | `/api/my/registrations/:code/cancel` | Student: cancel `{email, password}` |
+| DELETE | `/api/admin/registrations/:code` | Admin: remove a student from an event |
+| POST | `/api/admin/students/reset-password` | Admin: reset a student password `{email}` |
 | GET | `/api/admin/events` | Admin: all events |
 | POST | `/api/admin/events` | Admin: add event |
 | PUT | `/api/admin/events/:id` | Admin: edit event / seats |
