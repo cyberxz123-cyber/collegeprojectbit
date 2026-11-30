@@ -1,4 +1,4 @@
-// Events page: agenda grouped by month, category filter, search, event dialog with registration.
+// Events page: next-up poster, agenda grouped by month, category filter, search, event dialog with registration.
 renderNav('events');
 
 let events = [];
@@ -6,6 +6,7 @@ let filter = 'All';
 let query = '';
 
 const list = document.getElementById('events');
+const featured = document.getElementById('featured');
 const filters = document.getElementById('filters');
 document.getElementById('search-icon').outerHTML = ICONS.search;
 
@@ -16,15 +17,49 @@ async function loadEvents() {
     list.innerHTML = `<div style="margin-top:24px">${banner(`Could not load events: ${err.message}`)}</div>`;
     return;
   }
+  renderFeatured();
   renderFilters();
   renderEvents();
 }
 
+function renderFeatured() {
+  const next = events.find((e) => e.seatsLeft > 0);
+  if (!next) {
+    featured.innerHTML = '';
+    return;
+  }
+  const p = dateParts(next.date);
+  const days = daysUntil(next.date);
+  const when = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+  featured.innerHTML = `
+    <article class="featured" style="${catVar(next.category)}">
+      <div class="poster">
+        <span class="label">Next up</span>
+        <div class="big"><span class="m">${p.m}</span><span class="d">${p.d}</span></div>
+        <span class="when-line">${p.w} · ${formatTime(next.time)}<br>${when}</span>
+      </div>
+      <div class="featured-body">
+        <p class="kind">${escapeHtml(next.category)}</p>
+        <h2>${escapeHtml(next.title)}</h2>
+        ${next.description ? `<p class="desc">${escapeHtml(next.description)}</p>` : ''}
+        <div class="facts">
+          <span>${ICONS.clock}${formatDate(next.date, { weekday: 'long', day: 'numeric', month: 'long' })}, ${formatTime(next.time)}</span>
+          <span>${ICONS.pin}${escapeHtml(next.venue)}</span>
+        </div>
+        <div class="foot">
+          <button class="btn btn-primary" data-id="${next.id}">Register${ICONS.arrow}</button>
+          ${seatsBlock(next)}
+        </div>
+      </div>
+    </article>`;
+}
+
 function renderFilters() {
   const categories = ['All', ...new Set(events.map((e) => e.category))];
-  filters.innerHTML = categories
-    .map((c) => `<button type="button" data-cat="${escapeHtml(c)}" aria-pressed="${c === filter}">${escapeHtml(c)}</button>`)
-    .join('');
+  filters.innerHTML = categories.map((c) => {
+    const style = c === 'All' ? '' : ` style="${catVar(c)}"`;
+    return `<button type="button" data-cat="${escapeHtml(c)}" aria-pressed="${c === filter}"${style}><span class="sw"></span>${escapeHtml(c)}</button>`;
+  }).join('');
 }
 
 function renderEvents() {
@@ -32,6 +67,8 @@ function renderEvents() {
   const shown = events.filter((e) =>
     (filter === 'All' || e.category === filter) &&
     (!q || `${e.title} ${e.venue} ${e.category}`.toLowerCase().includes(q)));
+
+  document.getElementById('count').textContent = `${shown.length} ${shown.length === 1 ? 'event' : 'events'}`;
 
   if (!events.length) {
     list.innerHTML = emptyState('No upcoming events', 'New events will appear here as soon as they are announced.');
@@ -51,15 +88,15 @@ function renderEvents() {
   }
 
   list.innerHTML = [...months].map(([month, items]) => `
-    <section class="month fade">
+    <section class="month">
       <h2>${month}</h2>
       <ol class="agenda">
         ${items.map((e) => `
           <li>
             <button class="row" data-id="${e.id}">
-              <div class="when"><span class="day">${toDate(e.date).getDate()}</span><span class="dow">${formatDate(e.date, { weekday: 'short' })}</span></div>
+              ${dateBlock(e)}
               <div>
-                <p class="kind">${escapeHtml(e.category)}</p>
+                <p class="kind" style="${catVar(e.category)}">${escapeHtml(e.category)}</p>
                 <h3>${escapeHtml(e.title)}</h3>
                 <p class="meta">${formatTime(e.time)} · ${escapeHtml(e.venue)}</p>
               </div>
@@ -73,12 +110,14 @@ function renderEvents() {
 
 function openEvent(id) {
   const e = events.find((x) => x.id === id);
+  const p = dateParts(e.date);
   const saved = JSON.parse(storageGet('student') || '{}');
-  const body = openSheet(e.category, `
-    <div>
-      <h3 class="title">${escapeHtml(e.title)}</h3>
-      ${e.description ? `<p class="desc">${escapeHtml(e.description)}</p>` : ''}
+  const body = openSheet('Event details', `
+    <div class="sheet-poster" style="${catVar(e.category)}">
+      <div class="pdate"><span class="m">${p.m}</span><span class="d">${p.d}</span></div>
+      <div><p class="label">${escapeHtml(e.category)} · ${p.w}, ${formatTime(e.time)}</p><h3>${escapeHtml(e.title)}</h3></div>
     </div>
+    ${e.description ? `<p class="desc" style="margin:0">${escapeHtml(e.description)}</p>` : ''}
     <dl class="details">
       <dt>Date</dt><dd>${formatDate(e.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</dd>
       <dt>Time</dt><dd>${formatTime(e.time)}</dd>
@@ -146,7 +185,7 @@ document.getElementById('search').addEventListener('input', (ev) => {
   query = ev.target.value.trim();
   renderEvents();
 });
-list.addEventListener('click', (ev) => {
+document.querySelector('main').addEventListener('click', (ev) => {
   const btn = ev.target.closest('[data-id]');
   if (btn) openEvent(btn.dataset.id);
 });

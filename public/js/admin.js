@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 const adminApi = (method, url, body) => api(method, url, body, { 'x-admin-password': password });
 
 $('add-btn').innerHTML = `${ICONS.plus}New event`;
+$('login-mark').innerHTML = ICONS.mark;
 
 async function login(pw) {
   password = pw;
@@ -30,13 +31,13 @@ async function loadEvents() {
   $('stats').innerHTML = `
     <div class="stat"><small>Events</small><strong>${events.length}</strong></div>
     <div class="stat"><small>Registrations</small><strong>${registered}</strong></div>
-    <div class="stat"><small>Seats filled</small><strong>${seats ? Math.round((registered / seats) * 100) : 0}%</strong></div>`;
+    <div class="stat"><small>Seats filled</small><strong>${seats ? Math.round((registered / seats) * 100) : 0}%</strong><div class="bar"><i style="width:${seats ? Math.round((registered / seats) * 100) : 0}%"></i></div></div>`;
   $('count').textContent = `${events.length} total`;
 
   $('rows').innerHTML = events.map((e) => `
     <tr>
-      <td class="num">${formatDate(e.date)}<span class="sub">${formatTime(e.time)}${daysUntil(e.date) < 0 ? ' · Ended' : ''}</span></td>
-      <td class="name">${escapeHtml(e.title)}<span class="sub">${escapeHtml(e.category)}</span></td>
+      <td><span class="mini-date" style="${catVar(e.category)}"><span class="m">${dateParts(e.date).m}</span><span class="d">${dateParts(e.date).d}</span></span></td>
+      <td class="name">${escapeHtml(e.title)}<span class="sub">${formatDate(e.date, { weekday: 'short' })}, ${formatTime(e.time)}${daysUntil(e.date) < 0 ? ' · Ended' : ''}</span><span class="chip" style="${catVar(e.category)}">${escapeHtml(e.category)}</span></td>
       <td>${escapeHtml(e.venue)}</td>
       <td class="num" style="min-width:120px">${seatsBlock(e).replace(seatsText(e), `${e.registered} / ${e.seats}`)}</td>
       <td class="actions">
@@ -89,12 +90,12 @@ function openForm(event) {
 async function showStudents(event) {
   const list = await adminApi('GET', `/api/admin/events/${event.id}/registrations`);
   const body = openSheet('Registered students', `
-    <div>
-      <h3 class="title" style="font-size:22px">${escapeHtml(event.title)}</h3>
-      <p class="desc">${formatDate(event.date)} · ${list.length} registered · ${event.seatsLeft} of ${event.seats} seats left</p>
+    <div class="sheet-poster" style="${catVar(event.category)}">
+      <div class="pdate"><span class="m">${dateParts(event.date).m}</span><span class="d">${dateParts(event.date).d}</span></div>
+      <div><p class="label">${list.length} registered · ${event.seatsLeft} of ${event.seats} seats left</p><h3>${escapeHtml(event.title)}</h3></div>
     </div>
     ${list.length ? `
-      <div class="table-wrap">
+      <div class="table-card">
         <table class="table">
           <thead><tr><th>#</th><th>Name</th><th>Roll no.</th><th>Email</th><th>Code</th></tr></thead>
           <tbody>${list.map((r, i) => `<tr><td class="num">${i + 1}</td><td class="name">${escapeHtml(r.name)}</td><td>${escapeHtml(r.rollNo)}</td><td>${escapeHtml(r.email)}</td><td class="mono">${r.code}</td></tr>`).join('')}</tbody>

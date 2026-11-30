@@ -44,7 +44,27 @@ const ICONS = {
   calendarAdd: svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9h16M8 3v4M16 3v4M12 12v5M9.5 14.5h5"/>'),
   download: svg('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>', 2),
+  clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  pin: svg('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
 };
+
+// Each category has one flat colour (defined in styles.css).
+const CATEGORY_VARS = { Hackathon: '--c-hackathon', Workshop: '--c-workshop', Symposium: '--c-symposium', Cultural: '--c-cultural' };
+const catVar = (category) => `--cat: var(${CATEGORY_VARS[category] || '--c-other'})`;
+
+function dateParts(date) {
+  const d = toDate(date);
+  return {
+    m: d.toLocaleDateString('en-IN', { month: 'short' }),
+    d: d.getDate(),
+    w: d.toLocaleDateString('en-IN', { weekday: 'short' }),
+  };
+}
+
+function dateBlock(e) {
+  const p = dateParts(e.date);
+  return `<div class="dateblock" style="${catVar(e.category)}" aria-hidden="true"><span class="m">${p.m}</span><span class="d">${p.d}</span><span class="w">${p.w}</span></div>`;
+}
 
 function seatLevel(e) {
   if (e.seatsLeft === 0) return 'full';
@@ -145,21 +165,19 @@ function toast(text) {
 // ---------- Ticket ----------
 function ticket(reg) {
   const e = reg.event;
+  const p = dateParts(e.date);
   return `
-    <div class="ticket">
-      <div class="ticket-top">
-        <div class="label">EventSeeker · ${escapeHtml(e.category)}</div>
+    <div class="ticket" style="${catVar(e.category)}">
+      <div class="stub"><span class="m">${p.m}</span><span class="d">${p.d}</span><span class="w">${p.w}</span></div>
+      <div class="ticket-main">
+        <div class="label">${escapeHtml(e.category)}</div>
         <h3>${escapeHtml(e.title)}</h3>
-        <div class="ticket-fields">
-          <div><small>Date</small><strong>${formatDate(e.date)}</strong></div>
-          <div><small>Time</small><strong>${formatTime(e.time)}</strong></div>
-          <div><small>Venue</small><strong>${escapeHtml(e.venue)}</strong></div>
-        </div>
-      </div>
-      <div class="ticket-cut"></div>
-      <div class="ticket-bottom">
-        <div><small>Confirmation code</small><div class="code">${escapeHtml(reg.code)}</div></div>
-        <div class="who">${escapeHtml(reg.name)}<span>${escapeHtml(reg.rollNo)}</span></div>
+        <dl class="ticket-fields">
+          <dt>Time</dt><dd>${formatTime(e.time)}</dd>
+          <dt>Venue</dt><dd>${escapeHtml(e.venue)}</dd>
+          <dt>Name</dt><dd>${escapeHtml(reg.name)} · ${escapeHtml(reg.rollNo)}</dd>
+        </dl>
+        <div class="ticket-code"><small>Confirmation</small><span class="code">${escapeHtml(reg.code)}</span></div>
       </div>
     </div>`;
 }

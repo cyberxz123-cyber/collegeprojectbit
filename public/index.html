@@ -7,7 +7,7 @@
   <meta name="description" content="Find and register for college hackathons, workshops, symposiums and cultural events.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -15,10 +15,13 @@
 
   <main>
     <div class="page-head">
-      <h1>Upcoming events</h1>
-      <p class="lede">Hackathons, workshops, symposiums and cultural programs at college. Pick one and register in a few seconds.</p>
+      <h1>What's on at college</h1>
+      <p class="lede">Hackathons, workshops, symposiums and cultural programs in one place. Pick one and register in a few seconds.</p>
     </div>
 
+    <section id="featured" aria-label="Next event"></section>
+
+    <div class="section-head"><h2>All upcoming events</h2><small id="count"></small></div>
     <div class="toolbar">
       <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
       <label class="search">
