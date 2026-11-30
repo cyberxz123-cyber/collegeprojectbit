@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Registrations</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <nav class="nav">
+      <a class="logo" href="/">Campus<span>Events</span></a>
+      <a class="link" href="/">Events</a>
+      <a class="link active" href="/my.html">My Registrations</a>
+      <a class="link" href="/admin.html">Admin</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>My Registrations</h1>
+    <p class="sub">Enter the email you registered with to see your events.</p>
+
+    <div class="panel">
+      <form id="lookup" class="inline">
+        <input name="email" type="email" placeholder="you@college.edu" required>
+        <button type="submit">Show my events</button>
+      </form>
+    </div>
+
+    <div id="msg" class="hidden"></div>
+    <div class="grid" id="list"></div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/my.js"></script>
+</body>
+</html>

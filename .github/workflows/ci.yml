@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Install and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run automated tests
+        run: npm test
+
+  docker:
+    name: Build and smoke-test Docker image
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t college-events .
+
+      - name: Start container
+        run: docker run -d -p 3000:3000 --name app college-events
+
+      - name: Check the app responds
+        run: |
+          for i in $(seq 1 15); do
+            curl -sf http://localhost:3000/api/health && exit 0
+            sleep 2
+          done
+          docker logs app
+          exit 1
+
+      - name: Check events are served
+        run: curl -sf http://localhost:3000/api/events | grep -q '"title"'

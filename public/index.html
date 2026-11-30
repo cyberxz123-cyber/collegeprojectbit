@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusEvents</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <nav class="nav">
+      <a class="logo" href="/">Campus<span>Events</span></a>
+      <a class="link active" href="/">Events</a>
+      <a class="link" href="/my.html">My Registrations</a>
+      <a class="link" href="/admin.html">Admin</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Upcoming Events</h1>
+    <p class="sub">Hackathons, workshops, symposiums and cultural programs, all in one place.</p>
+    <div class="toolbar" id="filters"></div>
+    <div class="grid" id="events"></div>
+    <div class="empty hidden" id="empty">No upcoming events right now. Check back soon.</div>
+  </main>
+
+  <dialog id="dialog"><div class="dialog-body" id="dialog-body"></div></dialog>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/events.js"></script>
+</body>
+</html>
