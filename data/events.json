@@ -43,5 +43,14 @@
     "time": "11:00",
     "venue": "CS Lab 1",
     "seats": 60
+  },
+  {
+    "title": "DevSprint 2026",
+    "category": "Hackathon",
+    "description": "Two-hour crash course on HTML, CSS and JavaScript. Build and publish a personal portfolio page.",
+    "date": "2027-03-20",
+    "time": "12:00",
+    "venue": "CS Lab 2",
+    "seats": 65
   }
 ]
