@@ -27,8 +27,16 @@ function filePersistence(file) {
 
 // Saves everything in one row of the app_state table (see supabase/setup.sql).
 // Uses Supabase's REST API directly, so no extra package is needed.
+// Accepts the project URL (https://abc.supabase.co) or a dashboard link
+// (https://supabase.com/dashboard/project/abc/...) and returns the project URL.
+function projectUrl(url) {
+  const dashboard = url.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
+  if (dashboard) return `https://${dashboard[1]}.supabase.co`;
+  return url.trim().replace(/\/(rest\/v1)?\/?$/, '');
+}
+
 function supabasePersistence(url, key) {
-  const endpoint = `${url.replace(/\/$/, '')}/rest/v1/app_state`;
+  const endpoint = `${projectUrl(url)}/rest/v1/app_state`;
   // New-style keys (sb_secret_...) go only in the apikey header; old JWT keys (eyJ...) also go in authorization.
   const headers = { apikey: key, 'content-type': 'application/json' };
   if (key.startsWith('eyJ')) headers.authorization = `Bearer ${key}`;
@@ -42,7 +50,12 @@ function supabasePersistence(url, key) {
     name: 'supabase',
     async read() {
       const res = await check(await fetch(`${endpoint}?id=eq.main&select=data`, { headers }));
-      const rows = await res.json();
+      let rows;
+      try {
+        rows = JSON.parse(await res.text());
+      } catch {
+        throw new Error(`SUPABASE_URL looks wrong (got a web page from ${endpoint}). It should look like https://yourproject.supabase.co`);
+      }
       return rows.length ? rows[0].data : null;
     },
     async write(state) {
@@ -63,4 +76,4 @@ function persistenceFromEnv(env = process.env) {
   return filePersistence(env.STORE_FILE || path.join(__dirname, '..', 'data', 'store.json'));
 }
 
-module.exports = { memoryPersistence, filePersistence, supabasePersistence, persistenceFromEnv };
+module.exports = { memoryPersistence, filePersistence, supabasePersistence, persistenceFromEnv, projectUrl };

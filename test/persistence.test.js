@@ -34,7 +34,7 @@ test('supabase persistence reads and writes the app_state row', async (t) => {
       row = JSON.parse(options.body);
       return new Response('', { status: 201 });
     }
-    return new Response(JSON.stringify(row ? [{ data: row.data }] : []), { status: 200 });
+    return new Response(JSON.stringify(row ? [{ data: row.data }] : []), { status: 200, headers: { 'content-type': 'application/json' } });
   });
 
   const db = supabasePersistence('https://abc.supabase.co/', 'secret-key');
@@ -69,4 +69,11 @@ test('storage is chosen from environment variables', () => {
   assert.strictEqual(persistenceFromEnv({ SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' }).name, 'supabase');
   assert.strictEqual(persistenceFromEnv({ VERCEL: '1' }).name, 'memory');
   assert.strictEqual(persistenceFromEnv({}).name, 'file');
+});
+
+test('supabase URL is fixed up if a dashboard link was pasted', () => {
+  const { projectUrl } = require('../src/persistence');
+  assert.strictEqual(projectUrl('https://supabase.com/dashboard/project/abcxyz123/settings/api'), 'https://abcxyz123.supabase.co');
+  assert.strictEqual(projectUrl('https://abcxyz123.supabase.co/'), 'https://abcxyz123.supabase.co');
+  assert.strictEqual(projectUrl('https://abcxyz123.supabase.co/rest/v1/'), 'https://abcxyz123.supabase.co');
 });
