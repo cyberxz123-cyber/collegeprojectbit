@@ -7,3 +7,6 @@ create table if not exists app_state (
 
 -- Lock the table: only the server (using the service role key) can read or write it.
 alter table app_state enable row level security;
+
+-- Newer Supabase projects need this so the server key can use the table.
+grant select, insert, update, delete on table public.app_state to service_role;
