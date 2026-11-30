@@ -1,4 +1,4 @@
-# CampusEvents: College Event Registration System
+# EventSeeker: College Event Registration System
 
 A web app where students browse upcoming college events, register, get a confirmation code and view their registrations. Admins add, edit and delete events, manage seats and see who registered.
 

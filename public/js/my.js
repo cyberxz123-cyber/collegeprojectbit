@@ -1,10 +1,9 @@
-// My Registrations page: look up by email, show tickets, add to calendar, cancel.
+// My registrations page: look up by email, show tickets, add to calendar, cancel.
 renderNav('my');
 
 const lookup = document.getElementById('lookup');
 const list = document.getElementById('list');
 const msg = document.getElementById('msg');
-const listTitle = document.getElementById('list-title');
 let email = storageGet('email') || '';
 let regs = [];
 
@@ -12,7 +11,6 @@ async function load() {
   if (!email) return;
   lookup.email.value = email;
   msg.innerHTML = '';
-  list.innerHTML = '<div class="skeleton" style="height:260px"></div><div class="skeleton" style="height:260px"></div>';
   try {
     regs = await api('GET', `/api/registrations?email=${encodeURIComponent(email)}`);
   } catch (err) {
@@ -21,18 +19,16 @@ async function load() {
     return;
   }
   regs.sort((a, b) => (a.event.date + a.event.time).localeCompare(b.event.date + b.event.time));
-  listTitle.classList.toggle('hidden', !regs.length);
-  document.getElementById('count').textContent = `${regs.length} ${regs.length === 1 ? 'event' : 'events'}`;
   if (!regs.length) {
-    list.innerHTML = emptyState('ticket', 'No registrations yet', `Nothing found for ${escapeHtml(email)}.`, '<a class="btn btn-primary btn-pill" href="/">Browse Events</a>');
+    list.innerHTML = `<div style="grid-column:1/-1">${emptyState('No registrations yet', `Nothing found for ${escapeHtml(email)}.`, '<a class="btn" href="/">Browse events</a>')}</div>`;
     return;
   }
-  list.innerHTML = regs.map((r, i) => `
-    <div class="ticket-card reveal" style="--i:${i}">
+  list.innerHTML = regs.map((r) => `
+    <div class="ticket-item fade">
       ${ticket(r)}
-      <div class="pass-actions">
-        <button class="btn btn-tinted btn-sm" data-cal="${r.code}">${ICONS.calendarAdd}Add to Calendar</button>
-        <button class="btn btn-destructive btn-sm" data-cancel="${r.code}">Cancel</button>
+      <div class="ticket-actions">
+        <button class="btn btn-sm" data-cal="${r.code}">${ICONS.calendarAdd}Add to calendar</button>
+        <button class="btn btn-sm btn-danger" data-cancel="${r.code}">Cancel registration</button>
       </div>
     </div>`).join('');
 }
@@ -53,9 +49,9 @@ list.addEventListener('click', async (ev) => {
   if (!btn) return;
   const reg = regs.find((r) => r.code === btn.dataset.cancel);
   const ok = await confirmAlert({
-    title: 'Cancel Registration?',
+    title: 'Cancel this registration?',
     message: `Your seat for ${reg.event.title} will be released to other students.`,
-    confirmText: 'Cancel Seat',
+    confirmText: 'Cancel registration',
     destructive: true,
   });
   if (!ok) return;

@@ -2,13 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-  <title>CampusEvents</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EventSeeker</title>
+  <meta name="description" content="Find and register for college hackathons, workshops, symposiums and cultural events.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -16,26 +15,21 @@
 
   <main>
     <div class="page-head">
-      <div>
-        <p class="eyebrow" id="today"></p>
-        <h1 class="large-title">Events</h1>
-      </div>
+      <h1>Upcoming events</h1>
+      <p class="lede">Hackathons, workshops, symposiums and cultural programs at college. Pick one and register in a few seconds.</p>
     </div>
 
-    <section id="featured" aria-label="Next event"><div class="skeleton hero-sk"></div></section>
-
-    <h2 class="section-title">Upcoming <small id="count"></small></h2>
-    <div class="controls">
+    <div class="toolbar">
+      <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
       <label class="search">
         <span class="sr-only">Search events</span>
         <span id="search-icon"></span>
-        <input id="search" type="search" placeholder="Search events or venues" autocomplete="off">
+        <input class="input" id="search" type="search" placeholder="Search events or venues" autocomplete="off">
       </label>
-      <div class="segmented" id="filters" role="group" aria-label="Filter by category"></div>
     </div>
 
-    <div class="grid" id="events">
-      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    <div id="events">
+      <div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>
     </div>
   </main>
 

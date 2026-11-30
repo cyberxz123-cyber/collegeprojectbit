@@ -7,9 +7,7 @@ let events = [];
 const $ = (id) => document.getElementById(id);
 const adminApi = (method, url, body) => api(method, url, body, { 'x-admin-password': password });
 
-$('lock-icon').innerHTML = ICONS.lock;
-$('add-btn').innerHTML = `${ICONS.plus}New Event`;
-$('logout').innerHTML = `${ICONS.logout}Sign Out`;
+$('add-btn').innerHTML = `${ICONS.plus}New event`;
 
 async function login(pw) {
   password = pw;
@@ -21,12 +19,7 @@ async function login(pw) {
     loadEvents();
   } catch (err) {
     sessionStorage.removeItem('adminPassword');
-    if (pw) {
-      $('login-msg').innerHTML = banner(err.message);
-      $('login').classList.remove('shake');
-      void $('login').offsetWidth; // restart the animation
-      $('login').classList.add('shake');
-    }
+    if (pw) $('login-msg').innerHTML = banner(err.message);
   }
 }
 
@@ -35,58 +28,46 @@ async function loadEvents() {
   const registered = events.reduce((sum, e) => sum + e.registered, 0);
   const seats = events.reduce((sum, e) => sum + e.seats, 0);
   $('stats').innerHTML = `
-    <div class="stat reveal" style="--i:0"><small>${ICONS.calendar}Events</small><strong id="st-events">0</strong></div>
-    <div class="stat reveal" style="--i:1"><small>${ICONS.people}Registrations</small><strong id="st-regs">0</strong></div>
-    <div class="stat reveal" style="--i:2"><small>${ICONS.ticket}Seats Filled</small><strong id="st-fill">0%</strong></div>`;
-  countUp($('st-events'), events.length);
-  countUp($('st-regs'), registered);
-  countUp($('st-fill'), seats ? Math.round((registered / seats) * 100) : 0, '%');
+    <div class="stat"><small>Events</small><strong>${events.length}</strong></div>
+    <div class="stat"><small>Registrations</small><strong>${registered}</strong></div>
+    <div class="stat"><small>Seats filled</small><strong>${seats ? Math.round((registered / seats) * 100) : 0}%</strong></div>`;
   $('count').textContent = `${events.length} total`;
 
-  $('rows').innerHTML = events.map((e, i) => `
-    <div class="list-row reveal" style="--i:${i + 3}">
-      <div class="thumb cover" style="${coverStyle(e)}"><div><small>${toDate(e.date).toLocaleDateString('en-IN', { month: 'short' })}</small><b>${toDate(e.date).getDate()}</b></div></div>
-      <div class="grow">
-        <div class="title">${escapeHtml(e.title)}</div>
-        <div class="sub">${escapeHtml(e.category)} · ${formatTime(e.time)} · ${escapeHtml(e.venue)}${daysUntil(e.date) < 0 ? ' · Ended' : ''}</div>
-      </div>
-      <div class="seat-cell">${e.registered} / ${e.seats}${seatsMeter(e)}</div>
-      <div class="row-actions">
-        <button class="icon-btn" data-action="students" data-id="${e.id}" title="Registered students" aria-label="Registered students for ${escapeHtml(e.title)}">${ICONS.people}</button>
-        <button class="icon-btn" data-action="edit" data-id="${e.id}" title="Edit" aria-label="Edit ${escapeHtml(e.title)}">${ICONS.pencil}</button>
-        <button class="icon-btn danger" data-action="delete" data-id="${e.id}" title="Delete" aria-label="Delete ${escapeHtml(e.title)}">${ICONS.trash}</button>
-      </div>
-    </div>`).join('') || emptyState('calendar', 'No events yet', 'Create your first event to get started.');
+  $('rows').innerHTML = events.map((e) => `
+    <tr>
+      <td class="num">${formatDate(e.date)}<span class="sub">${formatTime(e.time)}${daysUntil(e.date) < 0 ? ' · Ended' : ''}</span></td>
+      <td class="name">${escapeHtml(e.title)}<span class="sub">${escapeHtml(e.category)}</span></td>
+      <td>${escapeHtml(e.venue)}</td>
+      <td class="num" style="min-width:120px">${seatsBlock(e).replace(seatsText(e), `${e.registered} / ${e.seats}`)}</td>
+      <td class="actions">
+        <button class="link-btn" data-action="students" data-id="${e.id}">Students</button>
+        <button class="link-btn" data-action="edit" data-id="${e.id}">Edit</button>
+        <button class="link-btn danger" data-action="delete" data-id="${e.id}">Delete</button>
+      </td>
+    </tr>`).join('') || `<tr><td colspan="5">${emptyState('No events yet', 'Create your first event to get started.')}</td></tr>`;
 }
 
 function openForm(event) {
   const v = (key, fallback = '') => escapeHtml(event ? event[key] : fallback);
   const categories = ['Hackathon', 'Workshop', 'Symposium', 'Cultural', 'Other'];
-  const body = openSheet(event ? 'Edit Event' : 'New Event', `
-    <form id="event-form" novalidate>
-      <div class="group">
-        <label class="field"><span>Title</span><input name="title" required placeholder="DevSprint 2026" value="${v('title')}"></label>
-        <label class="field"><span>Category</span>
+  const body = openSheet(event ? 'Edit event' : 'New event', `
+    <form id="event-form" class="form" novalidate>
+      <label class="field">Title<input name="title" required placeholder="DevSprint 2026" value="${v('title')}"></label>
+      <div class="form-row">
+        <label class="field">Category
           <select name="category">${categories.map((c) => `<option ${event && event.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
         </label>
+        <label class="field">Total seats<input name="seats" type="number" min="1" inputmode="numeric" required placeholder="50" value="${v('seats')}"></label>
       </div>
-      <p class="group-label" style="margin-top:20px">When &amp; Where</p>
-      <div class="group">
-        <label class="field"><span>Date</span><input name="date" type="date" required value="${v('date')}"></label>
-        <label class="field"><span>Time</span><input name="time" type="time" required value="${v('time', '10:00')}"></label>
-        <label class="field"><span>Venue</span><input name="venue" required placeholder="Main Auditorium" value="${v('venue')}"></label>
+      <div class="form-row">
+        <label class="field">Date<input name="date" type="date" required value="${v('date')}"></label>
+        <label class="field">Time<input name="time" type="time" required value="${v('time', '10:00')}"></label>
       </div>
-      <p class="group-label" style="margin-top:20px">Capacity</p>
-      <div class="group">
-        <label class="field"><span>Total Seats</span><input name="seats" type="number" min="1" inputmode="numeric" required placeholder="50" value="${v('seats')}"></label>
-      </div>
-      ${event ? `<p class="footnote">${event.registered} already registered. Seats can't go below that.</p>` : ''}
-      <p class="group-label" style="margin-top:20px">Description</p>
-      <div class="group">
-        <label class="field"><span class="sr-only">Description</span><textarea name="description" rows="3" placeholder="What students should know">${v('description')}</textarea></label>
-      </div>
-      <div id="form-msg" style="margin-top:14px"></div>
-      <button type="submit" class="btn btn-primary btn-block" style="margin-top:14px">${event ? 'Save Changes' : 'Create Event'}</button>
+      <label class="field">Venue<input name="venue" required placeholder="Main Auditorium" value="${v('venue')}"></label>
+      <label class="field">Description <span class="hint">(optional)</span><textarea name="description" rows="3">${v('description')}</textarea></label>
+      ${event && event.registered ? `<p style="margin:0;font-size:14px;color:var(--muted)">${event.registered} students are registered, so seats can't go below ${event.registered}.</p>` : ''}
+      <div id="form-msg"></div>
+      <button type="submit" class="btn btn-primary btn-block">${event ? 'Save changes' : 'Create event'}</button>
     </form>`);
 
   body.querySelector('#event-form').addEventListener('submit', async (ev) => {
@@ -107,26 +88,20 @@ function openForm(event) {
 
 async function showStudents(event) {
   const list = await adminApi('GET', `/api/admin/events/${event.id}/registrations`);
-  const body = openSheet('Registered Students', `
-    <div class="sheet-cover cover" style="${coverStyle(event)};height:150px">
-      ${coverGlyph(event.category)}
-      <span class="glass-chip" style="align-self:flex-start">${escapeHtml(event.category)} · ${formatDate(event.date)}</span>
-      <h3>${escapeHtml(event.title)}</h3>
-    </div>
-    <div class="stats">
-      <div class="stat"><small>Registered</small><strong>${list.length}</strong></div>
-      <div class="stat"><small>Seats Left</small><strong>${event.seatsLeft}</strong></div>
-      <div class="stat"><small>Capacity</small><strong>${event.seats}</strong></div>
+  const body = openSheet('Registered students', `
+    <div>
+      <h3 class="title" style="font-size:22px">${escapeHtml(event.title)}</h3>
+      <p class="desc">${formatDate(event.date)} · ${list.length} registered · ${event.seatsLeft} of ${event.seats} seats left</p>
     </div>
     ${list.length ? `
-      <div class="group table-wrap">
+      <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>#</th><th>Name</th><th>Roll No.</th><th>Email</th><th>Code</th></tr></thead>
-          <tbody>${list.map((r, i) => `<tr><td>${i + 1}</td><td><span class="avatar" style="background:${AVATAR_COLORS[hashString(r.email) % AVATAR_COLORS.length]}">${escapeHtml(initials(r.name))}</span>${escapeHtml(r.name)}</td><td>${escapeHtml(r.rollNo)}</td><td>${escapeHtml(r.email)}</td><td class="mono">${r.code}</td></tr>`).join('')}</tbody>
+          <thead><tr><th>#</th><th>Name</th><th>Roll no.</th><th>Email</th><th>Code</th></tr></thead>
+          <tbody>${list.map((r, i) => `<tr><td class="num">${i + 1}</td><td class="name">${escapeHtml(r.name)}</td><td>${escapeHtml(r.rollNo)}</td><td>${escapeHtml(r.email)}</td><td class="mono">${r.code}</td></tr>`).join('')}</tbody>
         </table>
       </div>
-      <button class="btn btn-tinted btn-block" id="export">${ICONS.download}Download CSV</button>`
-    : emptyState('people', 'No registrations yet', 'Students who register will appear here.')}`, { wide: true });
+      <div><button class="btn" id="export">${ICONS.download}Download CSV</button></div>`
+    : emptyState('No registrations yet', 'Students who register will appear here.')}`, { wide: true });
 
   const exportBtn = body.querySelector('#export');
   if (exportBtn) exportBtn.addEventListener('click', () => exportCsv(event, list));
@@ -159,9 +134,9 @@ $('rows').addEventListener('click', async (ev) => {
   if (btn.dataset.action === 'students') showStudents(event);
   if (btn.dataset.action === 'delete') {
     const ok = await confirmAlert({
-      title: `Delete "${event.title}"?`,
+      title: `Delete ${event.title}?`,
       message: `This also removes its ${event.registered} registration${event.registered === 1 ? '' : 's'}. This can't be undone.`,
-      confirmText: 'Delete',
+      confirmText: 'Delete event',
       destructive: true,
     });
     if (!ok) return;
