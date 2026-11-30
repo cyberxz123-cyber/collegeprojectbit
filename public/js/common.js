@@ -50,6 +50,13 @@ const ICONS = {
   chevron: svg('<path d="M9 5.5l6.5 6.5L9 18.5"/>', 2.4),
   clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   pin: svg('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
+  sparkles: svg('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/>', 1.8),
+  users: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>'),
+  calendar: svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9h16M8 3v4M16 3v4"/>'),
+  chart: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  image: svg('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-5-5-9 8.5"/>'),
+  link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  trash: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7"/>'),
 };
 
 // Each category has one flat colour (defined in styles.css) and its own icon.
@@ -66,16 +73,6 @@ const CATEGORY_ICONS = {
 };
 const catIcon = (category) => CATEGORY_ICONS[category] || CATEGORY_ICONS.Other;
 
-// Settings-app style badge: white glyph on a rounded square in the category colour
-function catBadge(category, size = '') {
-  return `<span class="cat-badge ${size}" style="${catVar(category)}" aria-hidden="true">${catIcon(category)}</span>`;
-}
-
-// Badge + coloured category name, used on rows and in tables
-function kindLabel(category) {
-  return `<span class="kind" style="${catVar(category)}">${catBadge(category)}${escapeHtml(category)}</span>`;
-}
-
 function dateParts(date) {
   const d = toDate(date);
   return {
@@ -85,9 +82,22 @@ function dateParts(date) {
   };
 }
 
-function dateBlock(e) {
+// Event cover: the uploaded/linked photo if there is one, otherwise art in the category colour.
+// If the photo fails to load it removes itself and the art underneath shows.
+function coverArt(e, extraClass = '', inner = '') {
+  const img = e.image ? `<img src="${escapeHtml(e.image)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+  return `<div class="cover ${extraClass}" style="${catVar(e.category)}"><span class="cover-art" aria-hidden="true">${catIcon(e.category)}</span>${img}${inner}</div>`;
+}
+
+// Cover with date badge, category pill and venue chip, used on cards and in the event dialog
+function eventCover(e, extraClass = '') {
   const p = dateParts(e.date);
-  return `<div class="dateblock" style="${catVar(e.category)}" aria-hidden="true"><span class="m">${p.m}</span><span class="d">${p.d}</span><span class="w">${p.w}</span></div>`;
+  const pill = e.seatsLeft === 0
+    ? '<span class="cat-pill sold">Sold out</span>'
+    : `<span class="cat-pill">${catIcon(e.category)}${escapeHtml(e.category)}</span>`;
+  return coverArt(e, extraClass, `
+    <div class="cover-top"><span class="date-badge"><b>${p.d}</b><small>${p.m}</small></span>${pill}</div>
+    <span class="venue-chip">${ICONS.pin}<span>${escapeHtml(e.venue)}</span></span>`);
 }
 
 function seatLevel(e) {
@@ -96,14 +106,15 @@ function seatLevel(e) {
 }
 
 function seatsText(e) {
-  if (e.seatsLeft === 0) return 'Full';
+  if (e.seatsLeft === 0) return 'Sold out';
   if (seatLevel(e) === 'low') return `Only ${e.seatsLeft} left`;
-  return `${e.seatsLeft} of ${e.seats} seats left`;
+  return `${e.seatsLeft} seats left`;
 }
 
-function seatsBlock(e) {
+// label: left-hand text (defaults to "N of M taken"), right: coloured seats-left text
+function seatsBlock(e, label = `${e.registered} of ${e.seats} taken`, right = seatsText(e)) {
   const pct = Math.round((e.registered / e.seats) * 100);
-  return `<div class="seats ${seatLevel(e)}">${seatsText(e)}<div class="bar" role="img" aria-label="${pct}% of seats taken"><i style="width:${pct}%"></i></div></div>`;
+  return `<div class="seats ${seatLevel(e)}"><div class="seats-line"><span>${label}</span><b>${right}</b></div><div class="bar" role="img" aria-label="${pct}% of seats taken"><i style="width:${pct}%"></i></div></div>`;
 }
 
 function banner(text) {
@@ -282,7 +293,7 @@ function renderNav(active) {
   if (active === 'admin') tabs.push(['admin', '/admin.html', 'Admin', 'Admin']);
   document.getElementById('navbar').innerHTML = `
     <div class="navbar-inner">
-      <a class="brand" href="/"><span class="brand-mark">${ICONS.mark}</span>EventSeeker</a>
+      <a class="brand" href="/"><span class="brand-mark">${ICONS.sparkles}</span>EventSeeker</a>
       <nav class="tabs" aria-label="Main">
         ${tabs.map(([key, href, label, short]) => `<a class="tab" href="${href}" ${key === active ? 'aria-current="page"' : ''}><span class="long">${label}</span><span class="short">${short}</span></a>`).join('')}
       </nav>
@@ -290,8 +301,12 @@ function renderNav(active) {
   if (!document.querySelector('.site-footer')) {
     const footer = document.createElement('footer');
     footer.className = 'site-footer';
-    footer.innerHTML = `<span>EventSeeker · College event registration</span>${active === 'admin' ? '' : '<a href="/admin.html">Organiser login</a>'}`;
-    document.querySelector('main').after(footer);
+    footer.innerHTML = `<div class="inner">
+      <a class="brand" href="/"><span class="brand-mark">${ICONS.sparkles}</span>EventSeeker</a>
+      <span>College events, one tap to register.</span>
+      ${active === 'admin' ? '<a href="/">Back to events</a>' : '<a href="/admin.html">Organiser login</a>'}
+    </div>`;
+    document.body.appendChild(footer);
   }
 }
 

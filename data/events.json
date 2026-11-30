@@ -16,5 +16,16 @@
     "time": "09:00",
     "venue": "Main Auditorium",
     "seats": 120
+  },
+  {
+    "title": "WELCORE Hackathon",
+    "category": "Hackathon",
+    "description": "A 24-hour hackathon where teams of up to 4 build a working prototype. Food, mentors and prizes provided.",
+    "date": "2027-01-16",
+    "time": "09:00",
+    "venue": "Main Auditorium",
+    "seats": 120
   }
+
+
 ]

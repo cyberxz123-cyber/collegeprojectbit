@@ -10,29 +10,39 @@
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#d4432a">
+  <meta name="theme-color" content="#6c3cf0">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="navbar" id="navbar"></header>
 
-  <main>
-    <section id="featured" class="hero" aria-label="Next event"></section>
-
-    <div class="section-head" id="all"><h1>Upcoming events</h1><small id="count"></small></div>
-    <div class="toolbar">
-      <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
-      <label class="search">
-        <span class="sr-only">Search events</span>
-        <span id="search-icon"></span>
-        <input class="input" id="search" type="search" placeholder="Search events or venues" aria-keyshortcuts="/" autocomplete="off">
-      </label>
+  <section class="hero-wrap">
+    <div class="hero">
+      <div class="hero-text">
+        <p class="pill-note"><span class="live-dot" aria-hidden="true"></span>Registrations open<span class="sep">&bull;</span><b id="hero-count">Loading events</b></p>
+        <h1>Don't miss <span class="grad-text">what's next</span> on campus.</h1>
+        <p class="lede">Hackathons, workshops, symposiums and cultural fests. Register in seconds and keep your ticket on your phone.</p>
+        <label class="search">
+          <span class="sr-only">Search events</span>
+          <span id="search-icon"></span>
+          <input id="search" type="search" placeholder="Search events, venues or categories" aria-keyshortcuts="/" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
+      </div>
+      <div class="spotlight-wrap" id="featured" aria-label="Next event"></div>
     </div>
+  </section>
 
-    <div id="events">
-      <div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>
+  <main>
+    <div class="section-head" id="all">
+      <div><p class="eyebrow" id="eyebrow">Campus events</p><h2>Upcoming events</h2></div>
+      <small id="count"></small>
+    </div>
+    <div class="grid" id="events">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
     </div>
   </main>
 

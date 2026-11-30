@@ -27,10 +27,21 @@ function validateEvent(e) {
   if (!e.venue || typeof e.venue !== 'string' || !e.venue.trim()) errors.push('venue is required');
   if (!Number.isInteger(e.seats) || e.seats < 1) errors.push('seats must be a whole number of at least 1');
   if (e.category !== undefined && !CATEGORIES.includes(e.category)) errors.push(`category must be one of ${CATEGORIES.join(', ')}`);
+  if (e.image && !validImage(e.image)) errors.push('image must be an http(s) link or an uploaded JPEG/PNG/WebP under 400 KB');
   return errors;
 }
 
+// Cover image: a web link, a file in public/ ("/images/x.jpg"), or a small uploaded picture (data URL)
+const MAX_IMAGE_CHARS = 550000; // about 400 KB once base64-decoded
+function validImage(image) {
+  if (typeof image !== 'string') return false;
+  if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) return image.length <= MAX_IMAGE_CHARS;
+  return /^(https?:\/\/|\/)[^\s"'<>]+$/.test(image) && image.length <= 2000;
+}
+
 function cleanEvent(e) {
+  // image is only included when set, so events without one keep their old signature
+  const image = typeof e.image === 'string' ? e.image.trim() : '';
   return {
     title: e.title.trim(),
     category: e.category || 'Other',
@@ -39,6 +50,7 @@ function cleanEvent(e) {
     time: e.time,
     venue: e.venue.trim(),
     seats: e.seats,
+    ...(image ? { image } : {}),
   };
 }
 
@@ -161,6 +173,7 @@ function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
         if (merged.seats < registered) {
           throw new HttpError(400, `Cannot set seats to ${merged.seats}: ${registered} students are already registered`);
         }
+        delete event.image; // so clearing the image removes it
         Object.assign(event, cleanEvent(merged));
         return withSeats(state, event);
       });

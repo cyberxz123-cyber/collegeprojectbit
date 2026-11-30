@@ -6,9 +6,9 @@
   <title>My registrations · EventSeeker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#d4432a">
+  <meta name="theme-color" content="#6c3cf0">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -16,16 +16,17 @@
 
   <main>
     <div class="page-head">
+      <p class="eyebrow">Your tickets</p>
       <h1>My registrations</h1>
       <p class="lede">Sign in with the email and password you used when registering.</p>
     </div>
 
-    <form id="lookup" class="form" style="max-width:520px">
+    <form id="lookup" class="form form-card">
       <div class="form-row">
         <label class="field">Email<input name="email" type="email" placeholder="you@college.edu" autocomplete="email" required></label>
         <label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label>
       </div>
-      <div><button type="submit" class="btn btn-primary">Show my registrations</button></div>
+      <div><button type="submit" class="btn btn-primary btn-block">Show my registrations</button></div>
     </form>
 
     <div id="msg" style="margin-top:20px"></div>
