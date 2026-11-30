@@ -25,6 +25,22 @@ test('an event deleted by the admin stays deleted after a redeploy', async () =>
   assert.strictEqual(events.length, 0);
 });
 
+test('an event removed from events.json disappears from the site', async () => {
+  const persistence = memoryPersistence();
+  const before = createStore({ seed: [event('Keep'), event('DevSprint 2026')], persistence });
+  await before.addEvent({ ...event('Added In Admin') });
+  const events = await createStore({ seed: [event('Keep')], persistence }).listEvents();
+  assert.deepStrictEqual(events.map((e) => e.title).sort(), ['Added In Admin', 'Keep'], 'admin-added events are not touched');
+});
+
+test('an event deleted by the admin comes back if it is changed in events.json', async () => {
+  const persistence = memoryPersistence();
+  await createStore({ seed: [event('DevSprint 2026', 50)], persistence }).deleteEvent('devsprint-2026');
+  const events = await createStore({ seed: [event('DevSprint 2026', 60)], persistence }).listEvents();
+  assert.strictEqual(events.length, 1);
+  assert.strictEqual(events[0].seats, 60);
+});
+
 test('supabase persistence reads and writes the app_state row', async (t) => {
   const calls = [];
   let row = null;
@@ -76,4 +92,12 @@ test('supabase URL is fixed up if a dashboard link was pasted', () => {
   assert.strictEqual(projectUrl('https://supabase.com/dashboard/project/abcxyz123/settings/api'), 'https://abcxyz123.supabase.co');
   assert.strictEqual(projectUrl('https://abcxyz123.supabase.co/'), 'https://abcxyz123.supabase.co');
   assert.strictEqual(projectUrl('https://abcxyz123.supabase.co/rest/v1/'), 'https://abcxyz123.supabase.co');
+});
+
+test('an event deleted by the admin, removed from the file, then added back identically shows up again', async () => {
+  const persistence = memoryPersistence();
+  await createStore({ seed: [event('DevSprint 2026', 50)], persistence }).deleteEvent('devsprint-2026');
+  await createStore({ seed: [], persistence }).listEvents();
+  const events = await createStore({ seed: [event('DevSprint 2026', 50)], persistence }).listEvents();
+  assert.strictEqual(events.length, 1);
 });

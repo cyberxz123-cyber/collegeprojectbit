@@ -68,15 +68,29 @@ function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
     if (problems.length) throw new Error(`Invalid event "${raw.title}" in events.json: ${problems.join('; ')}`);
   }
 
+  const seedId = (raw) => raw.id || slugify(raw.title);
+  const seedIds = new Set(seed.map(seedId));
+  // Identifies one version of a file event. Deleting it in Admin hides that version;
+  // if the file entry is later changed (e.g. added again), the new version shows up.
+  const seedSignature = (raw) => `${seedId(raw)}@${crypto.createHash('sha1').update(JSON.stringify(cleanEvent(raw))).digest('hex').slice(0, 10)}`;
+
   async function load() {
     const state = { events: [], registrations: [], deletedIds: [], students: [], ...((await persistence.read()) || {}) };
+    // events.json is the source of truth for its events: removed from the file = removed from the site
+    state.events = state.events.filter((e) => !e.fromFile || seedIds.has(e.id));
+    // Forget admin deletions of events that are no longer in the file, so adding them back later works
+    const deletedBefore = state.deletedIds.length;
+    state.deletedIds = state.deletedIds.filter((d) => !d.includes('@') || seedIds.has(d.split('@')[0]));
+    let dirty = state.deletedIds.length !== deletedBefore;
     for (const raw of seed) {
-      const id = raw.id || slugify(raw.title);
-      if (state.deletedIds.includes(id)) continue;
+      const id = seedId(raw);
+      if (state.deletedIds.includes(seedSignature(raw))) continue;
       const existing = state.events.find((e) => e.id === id);
-      if (existing) Object.assign(existing, cleanEvent(raw));
-      else state.events.push({ id, ...cleanEvent(raw) });
+      if (existing && !existing.fromFile) dirty = true; // tag events saved before this tag existed
+      if (existing) Object.assign(existing, cleanEvent(raw), { fromFile: true });
+      else state.events.push({ id, ...cleanEvent(raw), fromFile: true });
     }
+    if (dirty) await persistence.write(state);
     return state;
   }
 
@@ -157,7 +171,8 @@ function createStore({ seed = [], persistence = memoryPersistence() } = {}) {
         findEvent(state, id);
         state.events = state.events.filter((e) => e.id !== id);
         state.registrations = state.registrations.filter((r) => r.eventId !== id);
-        if (!state.deletedIds.includes(id)) state.deletedIds.push(id);
+        const fromFile = seed.find((raw) => seedId(raw) === id);
+        if (fromFile && !state.deletedIds.includes(seedSignature(fromFile))) state.deletedIds.push(seedSignature(fromFile));
       });
     },
 
