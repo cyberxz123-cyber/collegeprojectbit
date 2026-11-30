@@ -66,10 +66,52 @@ const ICONS = {
   warning: svg('<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/>', 2),
   sparkle: svg('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>'),
   logout: svg('<path d="M14 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H14M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>'),
+  arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 2.2),
+  // Category glyphs
+  code: svg('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>'),
+  laptop: svg('<rect x="4.5" y="5" width="15" height="10.5" rx="1.8"/><path d="M2.5 19h19M10 8.5 8 10.3l2 1.7M14 8.5l2 1.8-2 1.7"/>'),
+  mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>'),
+  music: svg('<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
+  star: svg('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'),
 };
 
 const CATEGORY_COLORS = { Hackathon: 'var(--indigo)', Workshop: 'var(--blue)', Symposium: 'var(--teal)', Cultural: 'var(--pink)', Other: 'var(--gray)' };
 const catColor = (category) => CATEGORY_COLORS[category] || CATEGORY_COLORS.Other;
+const AVATAR_COLORS = ['var(--blue)', 'var(--indigo)', 'var(--pink)', 'var(--teal)', 'var(--orange)'];
+
+// Colour palettes for generated cover art: [base, a, b, c]
+const COVER_PALETTES = {
+  Hackathon: ['#2b1d8f', '#6d5dfc', '#2f80ff', '#c03cff'],
+  Workshop: ['#063b8c', '#1e90ff', '#00c2d1', '#3a5bff'],
+  Symposium: ['#044d52', '#10b3a3', '#3ad29f', '#1a7fd4'],
+  Cultural: ['#8a0f3d', '#ff375f', '#ff8a3d', '#c026d3'],
+  Other: ['#2c2c34', '#636370', '#8e8e9e', '#3a3a52'],
+};
+const CATEGORY_GLYPHS = { Hackathon: 'code', Workshop: 'laptop', Symposium: 'mic', Cultural: 'music', Other: 'star' };
+
+function hashString(text) {
+  let h = 2166136261;
+  for (const ch of String(text)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return h >>> 0;
+}
+
+// Inline style for an event's cover: same event always gets the same artwork.
+function coverStyle(e) {
+  const [base, a, b, c] = COVER_PALETTES[e.category] || COVER_PALETTES.Other;
+  const h = hashString(e.id || e.title);
+  const pos = (shift, min, range) => `${min + ((h >>> shift) % range)}%`;
+  return `--base:${base};--a:${a};--b:${b};--c:${c};` +
+    `--x1:${pos(0, 0, 40)};--y1:${pos(3, 0, 50)};--x2:${pos(7, 55, 45)};--y2:${pos(11, 10, 50)};--x3:${pos(15, 20, 60)};--y3:${pos(19, 60, 40)}`;
+}
+
+function coverGlyph(category) {
+  return `<div class="cover-glyph">${ICONS[CATEGORY_GLYPHS[category] || 'star']}</div>`;
+}
+
+function glassDate(date) {
+  const d = toDate(date);
+  return `<div class="glass-date" aria-hidden="true"><small>${d.toLocaleDateString('en-IN', { month: 'short' })}</small><b>${d.getDate()}</b></div>`;
+}
 
 function catLabel(category) {
   return `<span class="cat" style="--c:${catColor(category)}">${escapeHtml(category)}</span>`;
@@ -121,9 +163,11 @@ function openSheet(title, html, { wide = false } = {}) {
     dialog.className = 'sheet';
     dialog.innerHTML = `<div class="sheet-head"><h2></h2><button class="sheet-close" aria-label="Close">${ICONS.close}</button></div><div class="sheet-body"></div>`;
     document.body.appendChild(dialog);
-    dialog.querySelector('.sheet-close').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', (ev) => { if (ev.target === dialog) dialog.close(); });
+    dialog.querySelector('.sheet-close').addEventListener('click', closeSheet);
+    dialog.addEventListener('click', (ev) => { if (ev.target === dialog) closeSheet(); });
+    dialog.addEventListener('cancel', (ev) => { ev.preventDefault(); closeSheet(); });
   }
+  dialog.classList.remove('closing');
   dialog.classList.toggle('wide', wide);
   dialog.querySelector('h2').textContent = title;
   const body = dialog.querySelector('.sheet-body');
@@ -137,9 +181,15 @@ function setSheetTitle(title) {
   document.querySelector('#sheet h2').textContent = title;
 }
 
+// Plays the closing animation, then closes.
 function closeSheet() {
   const dialog = document.getElementById('sheet');
-  if (dialog && dialog.open) dialog.close();
+  if (!dialog || !dialog.open || dialog.classList.contains('closing')) return;
+  dialog.classList.add('closing');
+  setTimeout(() => {
+    dialog.close();
+    dialog.classList.remove('closing');
+  }, 260);
 }
 
 // ---------- Alert (confirm) ----------
@@ -176,7 +226,7 @@ function toast(text) {
     el.setAttribute('role', 'status');
     document.body.appendChild(el);
   }
-  el.innerHTML = `${ICONS.check}<span>${escapeHtml(text)}</span>`;
+  el.innerHTML = `<span class="t-icon">${ICONS.check}</span><span>${escapeHtml(text)}</span>`;
   el.classList.add('show');
   clearTimeout(el.timer);
   el.timer = setTimeout(() => el.classList.remove('show'), 2400);
@@ -186,8 +236,9 @@ function toast(text) {
 function ticket(reg) {
   const e = reg.event;
   return `
-    <div class="pass" style="--c:${catColor(e.category)}">
-      <div class="pass-top">
+    <div class="pass">
+      <div class="pass-top cover" style="${coverStyle(e)}">
+        ${coverGlyph(e.category)}
         <div class="kicker">${escapeHtml(e.category)} · CampusEvents</div>
         <h3>${escapeHtml(e.title)}</h3>
         <div class="pass-fields">
@@ -223,18 +274,63 @@ function addToCalendar(e) {
   link.click();
 }
 
+// ---------- Segmented control with a sliding indicator ----------
+function updateSegmented(container) {
+  let indicator = container.querySelector('.seg-indicator');
+  if (!indicator) {
+    indicator = document.createElement('span');
+    indicator.className = 'seg-indicator';
+    container.prepend(indicator);
+  }
+  const active = container.querySelector('[aria-pressed="true"]');
+  if (!active) return;
+  indicator.style.width = `${active.offsetWidth}px`;
+  indicator.style.transform = `translateX(${active.offsetLeft}px)`;
+}
+
+// ---------- Count-up numbers ----------
+function countUp(el, to, suffix = '') {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || to === 0) {
+    el.textContent = to + suffix;
+    return;
+  }
+  const start = performance.now();
+  const duration = 900;
+  const step = (now) => {
+    const t = Math.min((now - start) / duration, 1);
+    el.textContent = Math.round(to * (1 - Math.pow(1 - t, 3))) + suffix;
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// Small coloured dots that burst out behind the success tick.
+function burst() {
+  const colors = ['var(--blue)', 'var(--pink)', 'var(--orange)', 'var(--green)', 'var(--indigo)', 'var(--teal)'];
+  return Array.from({ length: 14 }, (_, i) => {
+    const angle = (i / 14) * Math.PI * 2;
+    const dist = 70 + (i % 3) * 18;
+    return `<i style="background:${colors[i % colors.length]};--dx:${Math.round(Math.cos(angle) * dist)}px;--dy:${Math.round(Math.sin(angle) * dist)}px"></i>`;
+  }).join('');
+}
+
+function initials(name) {
+  return String(name).trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+}
+
 // ---------- Navigation bar ----------
 function renderNav(active) {
   const tabs = [
-    ['events', '/', 'Events', ICONS.calendar],
-    ['my', '/my.html', 'My Registrations', ICONS.ticket],
-    ['admin', '/admin.html', 'Admin', ICONS.gear],
+    ['events', '/', 'Events', ICONS.calendar, 'Events'],
+    ['my', '/my.html', 'My Registrations', ICONS.ticket, 'Tickets'],
+    ['admin', '/admin.html', 'Admin', ICONS.gear, 'Admin'],
   ];
   document.getElementById('navbar').innerHTML = `
     <div class="navbar-inner">
       <a class="brand" href="/"><span class="brand-mark">${ICONS.calendar}</span>CampusEvents</a>
       <nav class="tabs" aria-label="Main">
-        ${tabs.map(([key, href, label, icon]) => `<a class="tab" href="${href}" ${key === active ? 'aria-current="page"' : ''}>${icon}<span>${label}</span></a>`).join('')}
+        ${tabs.map(([key, href, label, icon, short]) => `<a class="tab" href="${href}" aria-label="${label}" ${key === active ? 'aria-current="page"' : ''}>${icon}<span class="long">${label}</span><span class="short">${short}</span></a>`).join('')}
       </nav>
     </div>`;
 }

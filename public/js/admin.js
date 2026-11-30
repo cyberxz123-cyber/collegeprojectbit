@@ -21,7 +21,12 @@ async function login(pw) {
     loadEvents();
   } catch (err) {
     sessionStorage.removeItem('adminPassword');
-    if (pw) $('login-msg').innerHTML = banner(err.message);
+    if (pw) {
+      $('login-msg').innerHTML = banner(err.message);
+      $('login').classList.remove('shake');
+      void $('login').offsetWidth; // restart the animation
+      $('login').classList.add('shake');
+    }
   }
 }
 
@@ -30,14 +35,17 @@ async function loadEvents() {
   const registered = events.reduce((sum, e) => sum + e.registered, 0);
   const seats = events.reduce((sum, e) => sum + e.seats, 0);
   $('stats').innerHTML = `
-    <div class="stat"><small>Events</small><strong>${events.length}</strong></div>
-    <div class="stat"><small>Registrations</small><strong>${registered}</strong></div>
-    <div class="stat"><small>Seats Filled</small><strong>${seats ? Math.round((registered / seats) * 100) : 0}%</strong></div>`;
+    <div class="stat reveal" style="--i:0"><small>${ICONS.calendar}Events</small><strong id="st-events">0</strong></div>
+    <div class="stat reveal" style="--i:1"><small>${ICONS.people}Registrations</small><strong id="st-regs">0</strong></div>
+    <div class="stat reveal" style="--i:2"><small>${ICONS.ticket}Seats Filled</small><strong id="st-fill">0%</strong></div>`;
+  countUp($('st-events'), events.length);
+  countUp($('st-regs'), registered);
+  countUp($('st-fill'), seats ? Math.round((registered / seats) * 100) : 0, '%');
   $('count').textContent = `${events.length} total`;
 
-  $('rows').innerHTML = events.map((e) => `
-    <div class="list-row">
-      ${dateTile(e.date)}
+  $('rows').innerHTML = events.map((e, i) => `
+    <div class="list-row reveal" style="--i:${i + 3}">
+      <div class="thumb cover" style="${coverStyle(e)}"><div><small>${toDate(e.date).toLocaleDateString('en-IN', { month: 'short' })}</small><b>${toDate(e.date).getDate()}</b></div></div>
       <div class="grow">
         <div class="title">${escapeHtml(e.title)}</div>
         <div class="sub">${escapeHtml(e.category)} · ${formatTime(e.time)} · ${escapeHtml(e.venue)}${daysUntil(e.date) < 0 ? ' · Ended' : ''}</div>
@@ -100,9 +108,10 @@ function openForm(event) {
 async function showStudents(event) {
   const list = await adminApi('GET', `/api/admin/events/${event.id}/registrations`);
   const body = openSheet('Registered Students', `
-    <div class="sheet-hero">
-      ${dateTile(event.date)}
-      <div style="flex:1;min-width:0">${catLabel(event.category)}<h3 style="font-size:22px">${escapeHtml(event.title)}</h3></div>
+    <div class="sheet-cover cover" style="${coverStyle(event)};height:150px">
+      ${coverGlyph(event.category)}
+      <span class="glass-chip" style="align-self:flex-start">${escapeHtml(event.category)} · ${formatDate(event.date)}</span>
+      <h3>${escapeHtml(event.title)}</h3>
     </div>
     <div class="stats">
       <div class="stat"><small>Registered</small><strong>${list.length}</strong></div>
@@ -113,7 +122,7 @@ async function showStudents(event) {
       <div class="group table-wrap">
         <table class="table">
           <thead><tr><th>#</th><th>Name</th><th>Roll No.</th><th>Email</th><th>Code</th></tr></thead>
-          <tbody>${list.map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.rollNo)}</td><td>${escapeHtml(r.email)}</td><td class="mono">${r.code}</td></tr>`).join('')}</tbody>
+          <tbody>${list.map((r, i) => `<tr><td>${i + 1}</td><td><span class="avatar" style="background:${AVATAR_COLORS[hashString(r.email) % AVATAR_COLORS.length]}">${escapeHtml(initials(r.name))}</span>${escapeHtml(r.name)}</td><td>${escapeHtml(r.rollNo)}</td><td>${escapeHtml(r.email)}</td><td class="mono">${r.code}</td></tr>`).join('')}</tbody>
         </table>
       </div>
       <button class="btn btn-tinted btn-block" id="export">${ICONS.download}Download CSV</button>`
